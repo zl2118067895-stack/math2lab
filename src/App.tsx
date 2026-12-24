@@ -1,0 +1,48 @@
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import { Layout } from './components/Layout';
+import { DashboardPage } from './pages/DashboardPage';
+import { FormulasPage } from './pages/FormulasPage';
+import { PracticePage } from './pages/PracticePage';
+import { ImportCenterPage } from './pages/ImportCenterPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+// Lazy-load Visual Lab (contains Plotly gl3d chunk) so initial load stays ultra-fast
+const VisualLabPage = lazy(() =>
+  import('./pages/VisualLabPage').then((m) => ({ default: m.VisualLabPage }))
+);
+
+const LabLoadingFallback: React.FC = () => (
+  <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm text-[#787774]">
+    <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+    <span>正在加载动态图像可视化引擎...</span>
+  </div>
+);
+
+export const App: React.FC = () => {
+  return (
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="formulas" element={<FormulasPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route
+            path="visual-lab"
+            element={
+              <Suspense fallback={<LabLoadingFallback />}>
+                <VisualLabPage />
+              </Suspense>
+            }
+          />
+          <Route path="import" element={<ImportCenterPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+export default App;
