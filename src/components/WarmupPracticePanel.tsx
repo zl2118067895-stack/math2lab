@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  BookOpenCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -47,6 +49,7 @@ export const WarmupPracticePanel: React.FC = () => {
   // Active question UI state
   const [picked, setPicked] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const [showSolutionBeforePick, setShowSolutionBeforePick] = useState(false);
 
   useEffect(() => {
     getSetting<string[]>('warmupSolvedIds', []).then((loaded) => {
@@ -84,6 +87,7 @@ export const WarmupPracticePanel: React.FC = () => {
   const resetQuestionState = () => {
     setPicked(null);
     setShowHint(false);
+    setShowSolutionBeforePick(false);
   };
 
   const handleStageChange = (nextStage: WarmupStage) => {
@@ -362,48 +366,69 @@ export const WarmupPracticePanel: React.FC = () => {
           })}
         </div>
 
-        {/* Pre-answer Gentle Hint Toggle */}
+        {/* Pre-answer Gentle Hint & Detailed Walkthrough Toggles */}
         {picked === null && (
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowHint((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline"
-            >
-              <Lightbulb className="w-3.5 h-3.5" />
-              {showHint ? '收起保姆级提示' : '有点拿不准？先看一句保姆级提示'}
-            </button>
+          <div className="pt-1 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setShowHint((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline"
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                {showHint ? '收起提示' : '拿不准？先看一句提示'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSolutionBeforePick((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                <BookOpenCheck className="w-3.5 h-3.5" />
+                {showSolutionBeforePick ? '收起详细解答' : '完全不会？直接看超详细解答'}
+              </button>
+            </div>
+
             {showHint && (
-              <div className="mt-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 p-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+              <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 p-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
                 <MathText text={activeQuestion.hint} />
               </div>
             )}
           </div>
         )}
 
-        {/* Instant Explanation & Calculus Link */}
-        {picked !== null && (
+        {/* Detailed Step-by-Step Explanation (shown after picking OR when user clicks "直接看超详细解答") */}
+        {(picked !== null || showSolutionBeforePick) && (
           <div
-            className={`rounded-xl p-4 space-y-3 border ${
-              isCorrectPicked
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/60'
-                : 'bg-rose-50/70 dark:bg-rose-950/25 border-rose-200 dark:border-rose-800/60'
+            className={`rounded-xl p-4 sm:p-5 space-y-3.5 border ${
+              picked === null
+                ? 'bg-[#fbfaf8] dark:bg-[#232321] border-[#e6e5e0] dark:border-[#323230]'
+                : isCorrectPicked
+                  ? 'bg-emerald-50/65 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/60'
+                  : 'bg-rose-50/65 dark:bg-rose-950/25 border-rose-200 dark:border-rose-800/60'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                {isCorrectPicked ? (
+                {picked === null ? (
+                  <>
+                    <BookOpenCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-[#1f1f1d] dark:text-white">
+                      超详细保姆级解答（正确答案：{activeQuestion.answer}）
+                    </span>
+                  </>
+                ) : isCorrectPicked ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-emerald-800 dark:text-emerald-200">
-                      答对了！基本功又稳了一分
+                      答对了！下面再顺一遍完整步骤巩固记忆
                     </span>
                   </>
                 ) : (
                   <>
                     <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                     <span className="text-rose-800 dark:text-rose-200">
-                      正确答案是 {activeQuestion.answer}，没关系，看清下面一步就彻底记住！
+                      正确答案是 {activeQuestion.answer}，跟着下面每一步拆解一次就能彻底懂！
                     </span>
                   </>
                 )}
@@ -418,12 +443,55 @@ export const WarmupPracticePanel: React.FC = () => {
               </button>
             </div>
 
-            <div className="text-xs sm:text-sm text-[#37352f] dark:text-[#e6e6e4] leading-relaxed bg-white/80 dark:bg-[#1d1d1b] rounded-lg p-3 border border-black/5 dark:border-white/5">
-              <span className="font-semibold">保姆级解析：</span>
-              <MathText text={activeQuestion.explanation} />
+            {/* Numbered Zero-Skip Detailed Steps */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-[#5c5a54] dark:text-[#b8b7b2]">
+                不跳步详细推导过程：
+              </div>
+              <ol className="space-y-2">
+                {activeQuestion.detailedSteps.map((step, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 rounded-xl bg-white dark:bg-[#1a1a18] border border-black/6 dark:border-white/8 p-3 text-xs sm:text-sm leading-relaxed text-[#2f2e2b] dark:text-[#e6e6e4]"
+                  >
+                    <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold text-[11px] shrink-0 mt-0.5">
+                      第 {idx + 1} 步
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <MathText text={step} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
 
-            <div className="flex items-start gap-1.5 text-xs text-blue-800 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-950/35 rounded-lg px-3 py-2 border border-blue-100 dark:border-blue-900/40">
+            {/* Why Wrong Options Are Traps */}
+            {activeQuestion.wrongOptionNotes && activeQuestion.wrongOptionNotes.length > 0 && (
+              <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 p-3 space-y-1.5 text-xs text-amber-950 dark:text-amber-200">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  避坑排雷：常见错选原因
+                </div>
+                <ul className="list-disc pl-4 space-y-1 leading-relaxed">
+                  {activeQuestion.wrongOptionNotes.map((note, idx) => (
+                    <li key={idx}>
+                      <MathText text={note} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Memory Rule */}
+            {activeQuestion.memoryRule && (
+              <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 px-3.5 py-2.5 text-xs text-emerald-950 dark:text-emerald-200 leading-relaxed">
+                <span className="font-semibold">万能速记口诀：</span>
+                <MathText text={activeQuestion.memoryRule} />
+              </div>
+            )}
+
+            {/* Calculus Link */}
+            <div className="flex items-start gap-1.5 text-xs text-blue-800 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-950/35 rounded-xl px-3.5 py-2.5 border border-blue-100 dark:border-blue-900/40">
               <Compass className="w-3.5 h-3.5 shrink-0 mt-0.5 text-blue-500" />
               <span>
                 <strong>考研高数哪里会用到它：</strong>
