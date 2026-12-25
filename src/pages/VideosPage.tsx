@@ -34,11 +34,7 @@ export const VideosPage: React.FC = () => {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSavedHint, setNoteSavedHint] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [playerLine, setPlayerLine] = useState<'mobile' | 'standard'>(() =>
-    typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)
-      ? 'mobile'
-      : 'standard'
-  );
+  const [sandboxLock, setSandboxLock] = useState(true);
 
   // Add custom video modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -203,11 +199,8 @@ export const VideosPage: React.FC = () => {
   const embedSrc = useMemo(() => {
     if (!activeVideo?.bvid) return '';
     const p = activeVideo.page ?? 1;
-    if (playerLine === 'mobile') {
-      return `https://www.bilibili.com/blackboard/html5mobileplayer.html?isOutside=true&bvid=${activeVideo.bvid}&page=${p}&p=${p}&danmaku=0&autoplay=0`;
-    }
-    return `https://player.bilibili.com/player.html?isOutside=true&bvid=${activeVideo.bvid}&page=${p}&p=${p}&as_wide=1&high_quality=1&danmaku=0&autoplay=0`;
-  }, [activeVideo?.bvid, activeVideo?.page, playerLine]);
+    return `https://player.bilibili.com/player.html?isOutside=true&bvid=${activeVideo.bvid}&p=${p}&page=${p}&high_quality=1&danmaku=0&autoplay=0`;
+  }, [activeVideo?.bvid, activeVideo?.page]);
 
   const isDirectVideoFile = Boolean(
     activeVideo && !activeVideo.bvid && /\.(mp4|webm|ogg)(\?|$)/i.test(activeVideo.externalUrl)
@@ -311,14 +304,18 @@ export const VideosPage: React.FC = () => {
                   </div>
                 ) : activeVideo.bvid ? (
                   <iframe
-                    key={`${activeVideo.bvid}-${activeVideo.page ?? 1}-${playerLine}`}
+                    key={`${activeVideo.bvid}-${activeVideo.page ?? 1}-${sandboxLock ? 'sb' : 'raw'}`}
                     src={embedSrc}
                     title={activeVideo.title}
                     className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
                     scrolling="no"
                     allowFullScreen
                     referrerPolicy="no-referrer"
-                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    sandbox={
+                      sandboxLock
+                        ? 'allow-scripts allow-same-origin allow-forms allow-presentation'
+                        : undefined
+                    }
                     allow="autoplay; fullscreen; picture-in-picture"
                   />
                 ) : isDirectVideoFile ? (
@@ -416,30 +413,30 @@ export const VideosPage: React.FC = () => {
                 {activeVideo.bvid && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fbfaf8] dark:bg-[#252523] border border-[#f0efe9] dark:border-[#30302e] px-3 py-2 text-[11px] text-[#5c5a54] dark:text-[#b8b7b2]">
                     <span>
-                      播放线路（已启用防跳转沙箱，禁止自动拉起 App）：
+                      官方外链播放器（若点播放无反应可切右侧兼容模式）：
                     </span>
                     <div className="inline-flex rounded-lg p-0.5 bg-[#ecebe7] dark:bg-[#191919]">
                       <button
                         type="button"
-                        onClick={() => setPlayerLine('mobile')}
+                        onClick={() => setSandboxLock(true)}
                         className={`px-2.5 py-1 rounded-md font-medium transition ${
-                          playerLine === 'mobile'
+                          sandboxLock
                             ? 'bg-white dark:bg-[#2c2c2a] text-blue-600 dark:text-blue-400 shadow-2xs'
                             : 'text-[#787774]'
                         }`}
                       >
-                        手机 H5 线路
+                        防跳 App 模式
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPlayerLine('standard')}
+                        onClick={() => setSandboxLock(false)}
                         className={`px-2.5 py-1 rounded-md font-medium transition ${
-                          playerLine === 'standard'
+                          !sandboxLock
                             ? 'bg-white dark:bg-[#2c2c2a] text-blue-600 dark:text-blue-400 shadow-2xs'
                             : 'text-[#787774]'
                         }`}
                       >
-                        标准外链线路
+                        兼容模式
                       </button>
                     </div>
                   </div>
