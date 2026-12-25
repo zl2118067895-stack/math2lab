@@ -1,5 +1,9 @@
-import { DEFAULT_AI_CONFIG, getSetting } from '../db/database';
+import { DEFAULT_AI_CONFIG, getSetting, getSettingSync } from '../db/database';
 import type { AiConfig, Question } from '../types';
+
+export function getAiConfigSync(): AiConfig {
+  return getSettingSync<AiConfig>('aiConfig', DEFAULT_AI_CONFIG);
+}
 
 export async function getAiConfig(): Promise<AiConfig> {
   return getSetting<AiConfig>('aiConfig', DEFAULT_AI_CONFIG);

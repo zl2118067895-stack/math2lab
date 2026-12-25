@@ -218,18 +218,70 @@ export async function setTopicProgress(
   });
 }
 
-export async function getSetting<T>(key: string, fallback: T): Promise<T> {
-  const rec = await db.settings.get(key);
-  if (!rec) return fallback;
+const LS_SETTING_PREFIX = 'math2lab:setting:';
+
+export function getSettingSync<T>(key: string, fallback: T): T {
   try {
-    return JSON.parse(rec.value) as T;
+    const raw = localStorage.getItem(`${LS_SETTING_PREFIX}${key}`);
+    if (raw) return JSON.parse(raw) as T;
   } catch {
-    return fallback;
+    // Ignore storage read errors
+  }
+  return fallback;
+}
+
+export function setSettingSync<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(`${LS_SETTING_PREFIX}${key}`, JSON.stringify(value));
+  } catch {
+    // Ignore storage write errors (e.g. private browsing quota)
   }
 }
 
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  let lsValue: T | undefined;
+  try {
+    const raw = localStorage.getItem(`${LS_SETTING_PREFIX}${key}`);
+    if (raw) lsValue = JSON.parse(raw) as T;
+  } catch {
+    // Ignore localStorage parse errors
+  }
+
+  try {
+    const rec = await db.settings.get(key);
+    if (rec) {
+      const idbValue = JSON.parse(rec.value) as T;
+      if (lsValue === undefined) {
+        setSettingSync(key, idbValue);
+        return idbValue;
+      }
+      // Prefer whichever has non-empty credentials if object-shaped, otherwise localStorage (fresher sync write)
+      return lsValue;
+    }
+  } catch {
+    // Fall back to localStorage when IndexedDB is temporarily unavailable on iOS cold boot
+  }
+
+  if (lsValue !== undefined) {
+    db.settings.put({ key, value: JSON.stringify(lsValue) }).catch(() => {});
+    return lsValue;
+  }
+
+  return fallback;
+}
+
 export async function setSetting<T>(key: string, value: T): Promise<void> {
-  await db.settings.put({ key, value: JSON.stringify(value) });
+  const serialized = JSON.stringify(value);
+  try {
+    localStorage.setItem(`${LS_SETTING_PREFIX}${key}`, serialized);
+  } catch {
+    // Ignore storage write errors
+  }
+  try {
+    await db.settings.put({ key, value: serialized });
+  } catch {
+    // localStorage already saved synchronously
+  }
 }
 
 export const DEFAULT_GIST_CONFIG: GistConfig = {

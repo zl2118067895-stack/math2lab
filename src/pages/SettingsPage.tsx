@@ -20,8 +20,6 @@ import {
 } from 'lucide-react';
 import {
   db,
-  DEFAULT_AI_CONFIG,
-  DEFAULT_GIST_CONFIG,
   getThemeSetting,
   saveThemeSetting,
   setSetting,
@@ -29,13 +27,14 @@ import {
 import {
   buildBackupPayload,
   getGistConfig,
+  getGistConfigSync,
   pullFromGitHubGist,
   pushToGitHubGist,
   restoreBackupPayload,
   triggerJsonDownload,
   validateBackupPayload,
 } from '../db/sync';
-import { getAiConfig, testAiConnection } from '../services/aiTutor';
+import { getAiConfig, getAiConfigSync, testAiConnection } from '../services/aiTutor';
 import { getTodayDateKey } from '../utils/ebbinghaus';
 import { MathText } from '../components/MathText';
 import type { AiConfig, GistConfig, ThemeMode } from '../types';
@@ -49,8 +48,24 @@ const AI_PRESETS = [
 
 export const SettingsPage: React.FC = () => {
   const [theme, setTheme] = useState<ThemeMode>('system');
-  const [gist, setGist] = useState<GistConfig>(DEFAULT_GIST_CONFIG);
-  const [ai, setAi] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [gist, setGist] = useState<GistConfig>(() => getGistConfigSync());
+  const [ai, setAi] = useState<AiConfig>(() => getAiConfigSync());
+
+  const updateGistField = (patch: Partial<GistConfig>) => {
+    setGist((prev) => {
+      const next = { ...prev, ...patch };
+      void setSetting<GistConfig>('gistConfig', next);
+      return next;
+    });
+  };
+
+  const updateAiField = (patch: Partial<AiConfig>) => {
+    setAi((prev) => {
+      const next = { ...prev, ...patch };
+      void setSetting<AiConfig>('aiConfig', next);
+      return next;
+    });
+  };
 
   const [showGistToken, setShowGistToken] = useState(false);
   const [showAiKey, setShowAiKey] = useState(false);
@@ -76,8 +91,12 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     getThemeSetting().then(setTheme);
-    getGistConfig().then(setGist);
-    getAiConfig().then(setAi);
+    getGistConfig().then((loaded) => {
+      setGist((prev) => (prev.token || prev.gistId ? prev : loaded));
+    });
+    getAiConfig().then((loaded) => {
+      setAi((prev) => (prev.apiKey ? prev : loaded));
+    });
   }, []);
 
   const handleThemeChange = async (mode: ThemeMode) => {
@@ -358,7 +377,7 @@ export const SettingsPage: React.FC = () => {
               <input
                 type={showGistToken ? 'text' : 'password'}
                 value={gist.token}
-                onChange={(e) => setGist({ ...gist, token: e.target.value })}
+                onChange={(e) => updateGistField({ token: e.target.value })}
                 placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
                 className="w-full pr-10 pl-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] font-mono"
               />
@@ -381,7 +400,7 @@ export const SettingsPage: React.FC = () => {
               <input
                 type="text"
                 value={gist.gistId}
-                onChange={(e) => setGist({ ...gist, gistId: e.target.value })}
+                onChange={(e) => updateGistField({ gistId: e.target.value })}
                 placeholder="留空则首次推送时自动创建私有 Gist"
                 className="flex-1 px-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] font-mono"
               />
@@ -438,6 +457,14 @@ export const SettingsPage: React.FC = () => {
               从云端拉取恢复
             </button>
           </div>
+          {(gist.token || gist.gistId) && (
+            <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+              ✓ 输入内容已实时双写保存到本机（localStorage + IndexedDB），切后台或重启 App 不会丢失。
+            </div>
+          )}
+          <div className="text-[11px] text-[#787774] dark:text-[#9b9a97] leading-relaxed">
+            iPhone 注意：请勿在 Safari「无痕浏览」模式下填写，且 Safari 浏览器与「主屏幕桌面图标」的本地数据彼此独立——请固定从桌面图标进入填写一次即可长期保留。
+          </div>
         </div>
       </section>
 
@@ -460,7 +487,7 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={ai.enabled}
-              onChange={(e) => setAi({ ...ai, enabled: e.target.checked })}
+              onChange={(e) => updateAiField({ enabled: e.target.checked })}
               className="sr-only peer"
             />
             <div className="w-10 h-5.5 bg-[#dcdbd4] dark:bg-[#3a3a37] rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
@@ -473,7 +500,7 @@ export const SettingsPage: React.FC = () => {
             <button
               key={p.label}
               type="button"
-              onClick={() => setAi({ ...ai, enabled: true, baseUrl: p.baseUrl, model: p.model })}
+              onClick={() => updateAiField({ enabled: true, baseUrl: p.baseUrl, model: p.model })}
               className="text-xs px-2.5 py-1 rounded-md bg-[#f7f6f3] dark:bg-[#282826] border border-[#e5e4df] dark:border-[#343432] hover:border-blue-400"
             >
               {p.label}
@@ -489,7 +516,7 @@ export const SettingsPage: React.FC = () => {
             <input
               type="text"
               value={ai.baseUrl}
-              onChange={(e) => setAi({ ...ai, baseUrl: e.target.value })}
+              onChange={(e) => updateAiField({ baseUrl: e.target.value })}
               placeholder="https://api.openai.com/v1"
               className="w-full px-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] font-mono"
             />
@@ -503,7 +530,7 @@ export const SettingsPage: React.FC = () => {
               <input
                 type={showAiKey ? 'text' : 'password'}
                 value={ai.apiKey}
-                onChange={(e) => setAi({ ...ai, apiKey: e.target.value })}
+                onChange={(e) => updateAiField({ apiKey: e.target.value })}
                 placeholder="sk-..."
                 className="w-full pr-10 pl-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] font-mono"
               />
@@ -524,7 +551,7 @@ export const SettingsPage: React.FC = () => {
             <input
               type="text"
               value={ai.model}
-              onChange={(e) => setAi({ ...ai, model: e.target.value })}
+              onChange={(e) => updateAiField({ model: e.target.value })}
               placeholder="gpt-4o-mini / deepseek-chat"
               className="w-full px-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] font-mono"
             />

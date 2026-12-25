@@ -1,4 +1,11 @@
-import { db, DEFAULT_GIST_CONFIG, getSetting, setSetting } from './database';
+import {
+  db,
+  DEFAULT_GIST_CONFIG,
+  getSetting,
+  getSettingSync,
+  setSetting,
+  setSettingSync,
+} from './database';
 import type { BackupPayload, CustomQuestionRecord, GistConfig } from '../types';
 
 const GIST_FILENAME = 'math2lab-sync-data.json';
@@ -141,6 +148,9 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
   const token = config.token.trim();
   if (!token) throw new Error('请先填写 GitHub Personal Access Token（需包含 gist 权限）');
 
+  // Persist credentials immediately before network call so iOS background kills never lose them
+  setSettingSync<GistConfig>('gistConfig', { ...config, token, gistId: config.gistId.trim() });
+
   const payload = await buildBackupPayload();
   const content = JSON.stringify(payload, null, 2);
   const headers: Record<string, string> = {
@@ -208,6 +218,9 @@ export async function pullFromGitHubGist(
   if (!token) throw new Error('请先填写 GitHub Personal Access Token');
   if (!gistId) throw new Error('请先填写 Gist ID（或先在另一台设备上点击一次“推送到云端”自动生成）');
 
+  // Persist credentials immediately before network call so iOS background kills never lose them
+  setSettingSync<GistConfig>('gistConfig', { ...config, token, gistId });
+
   const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -247,6 +260,10 @@ export async function pullFromGitHubGist(
   });
 
   return { syncedAt, counts };
+}
+
+export function getGistConfigSync(): GistConfig {
+  return getSettingSync<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
 }
 
 export async function getGistConfig(): Promise<GistConfig> {
