@@ -34,8 +34,8 @@ export const VideosPage: React.FC = () => {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSavedHint, setNoteSavedHint] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const isIosDevice =
-    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isMobileDevice =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
 
   // Add custom video modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -297,60 +297,62 @@ export const VideosPage: React.FC = () => {
           {/* Left 8 cols: Player + Notes + Practice links */}
           <div className="lg:col-span-8 space-y-4">
             <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] overflow-hidden">
-              {/* 16:9 Embedded Player */}
-              <div className="relative w-full aspect-video bg-[#111318]">
-                {isOffline ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/85 space-y-2">
-                    <WifiOff className="w-8 h-8 text-amber-400" />
-                    <div className="text-sm font-semibold">当前处于离线模式，视频需联网播放</div>
-                    <p className="text-xs text-white/65 max-w-sm">
-                      断网期间你可以照常使用本站内置的公式遮挡卡片、36 道题库和 6 个动态高数实验！
-                    </p>
-                  </div>
-                ) : activeVideo.youtubeId ? (
-                  <iframe
-                    key={activeVideo.youtubeId}
-                    src={embedSrc}
-                    title={activeVideo.title}
-                    className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
-                    allowFullScreen
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  />
-                ) : activeVideo.bvid ? (
-                  <iframe
-                    key={`${activeVideo.bvid}-${activeVideo.page ?? 1}`}
-                    src={embedSrc}
-                    title={activeVideo.title}
-                    className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
-                    scrolling="no"
-                    allowFullScreen
-                    referrerPolicy="no-referrer"
-                    allow="autoplay; fullscreen; picture-in-picture"
-                  />
-                ) : isDirectVideoFile ? (
-                  <video
-                    key={activeVideo.externalUrl}
-                    src={activeVideo.externalUrl}
-                    controls
-                    playsInline
-                    className="absolute inset-0 w-full h-full bg-black"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
-                    <Play className="w-10 h-10 text-blue-400" />
-                    <div className="text-sm font-semibold">{activeVideo.title}</div>
-                    <a
-                      href={activeVideo.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700"
-                    >
-                      打开外部视频播放
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
-              </div>
+              {/* Desktop 16:9 Embedded Player (Hidden for Bilibili on mobile where only app jump is kept) */}
+              {!(isMobileDevice && activeVideo.bvid && !activeVideo.youtubeId) && (
+                <div className="relative w-full aspect-video bg-[#111318]">
+                  {isOffline ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/85 space-y-2">
+                      <WifiOff className="w-8 h-8 text-amber-400" />
+                      <div className="text-sm font-semibold">当前处于离线模式，视频需联网播放</div>
+                      <p className="text-xs text-white/65 max-w-sm">
+                        断网期间你可以照常使用本站内置的公式遮挡卡片、题库和动态高数实验！
+                      </p>
+                    </div>
+                  ) : activeVideo.youtubeId ? (
+                    <iframe
+                      key={activeVideo.youtubeId}
+                      src={embedSrc}
+                      title={activeVideo.title}
+                      className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
+                      allowFullScreen
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    />
+                  ) : activeVideo.bvid ? (
+                    <iframe
+                      key={`${activeVideo.bvid}-${activeVideo.page ?? 1}`}
+                      src={embedSrc}
+                      title={activeVideo.title}
+                      className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
+                      scrolling="no"
+                      allowFullScreen
+                      referrerPolicy="no-referrer"
+                      allow="autoplay; fullscreen; picture-in-picture"
+                    />
+                  ) : isDirectVideoFile ? (
+                    <video
+                      key={activeVideo.externalUrl}
+                      src={activeVideo.externalUrl}
+                      controls
+                      playsInline
+                      className="absolute inset-0 w-full h-full bg-black"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
+                      <Play className="w-10 h-10 text-blue-400" />
+                      <div className="text-sm font-semibold">{activeVideo.title}</div>
+                      <a
+                        href={activeVideo.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700"
+                      >
+                        打开外部视频播放
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Player Info & Controls */}
               <div className="p-4 sm:p-5 space-y-4">
@@ -384,6 +386,20 @@ export const VideosPage: React.FC = () => {
                   </h2>
                 </div>
 
+                {/* Mobile Clean Direct Jump Primary Button */}
+                {isMobileDevice && activeVideo.bvid && !activeVideo.youtubeId && (
+                  <a
+                    href={activeVideo.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3 px-4 rounded-xl text-sm font-semibold bg-[#fb7299] text-white hover:opacity-95 active:scale-[0.99] transition inline-flex items-center justify-center gap-2 shadow-xs"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    跳转 B站观看本节（P{activeVideo.page ?? 1}）
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
+
                 {/* Action buttons */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -408,25 +424,18 @@ export const VideosPage: React.FC = () => {
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
 
-                  <a
-                    href={activeVideo.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium border border-pink-200 dark:border-pink-900/60 bg-pink-50/70 dark:bg-pink-950/30 text-pink-700 dark:text-pink-300 hover:bg-pink-100/70 dark:hover:bg-pink-950/50"
-                  >
-                    在 B站 / App 高清打开
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {!(isMobileDevice && activeVideo.bvid && !activeVideo.youtubeId) && (
+                    <a
+                      href={activeVideo.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium border border-pink-200 dark:border-pink-900/60 bg-pink-50/70 dark:bg-pink-950/30 text-pink-700 dark:text-pink-300 hover:bg-pink-100/70 dark:hover:bg-pink-950/50"
+                    >
+                      在 B站打开
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
-
-                {activeVideo.bvid && isIosDevice && (
-                  <div className="rounded-xl bg-amber-50/75 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
-                    <strong>iPhone 观影小技巧（边看边刷题）：</strong>
-                    B站官方限制苹果手机在第三方网页内直接播放视频流。推荐点上方{' '}
-                    <strong>「在 B站 / App 高清打开」</strong> → 在 B站开启 <strong>画中画（小窗悬浮）</strong> →
-                    切回 Math2Lab，即可悬浮播放高清倍速课程的同时做题记笔记！
-                  </div>
-                )}
 
                 {/* Zero-base Focus Tip */}
                 <div className="rounded-xl bg-blue-50/60 dark:bg-blue-950/25 border border-blue-100 dark:border-blue-900/40 px-3.5 py-3 text-xs sm:text-sm text-blue-950 dark:text-blue-200 leading-relaxed">
