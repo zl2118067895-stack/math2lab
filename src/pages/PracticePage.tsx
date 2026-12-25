@@ -26,6 +26,7 @@ import { SEED_QUESTIONS } from '../data/seedQuestions';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
 import { AiAskModal } from '../components/AiAskModal';
+import { WarmupPracticePanel } from '../components/WarmupPracticePanel';
 import {
   EBBINGHAUS_INTERVALS,
   formatRelativeDue,
@@ -34,7 +35,7 @@ import {
 } from '../utils/ebbinghaus';
 import type { Difficulty, MistakeTag, ModuleId, Question } from '../types';
 
-type PracticeTab = 'practice' | 'review' | 'mistakes';
+type PracticeTab = 'warmup' | 'practice' | 'review' | 'mistakes';
 
 const DIFFICULTY_META: Record<Difficulty, { label: string; style: string }> = {
   foundation: {
@@ -91,7 +92,7 @@ export const PracticePage: React.FC = () => {
 
   useEffect(() => {
     const t = searchParams.get('tab') as PracticeTab | null;
-    if (t && ['practice', 'review', 'mistakes'].includes(t)) setTab(t);
+    if (t && ['warmup', 'practice', 'review', 'mistakes'].includes(t)) setTab(t);
     const m = searchParams.get('module') as ModuleId | null;
     if (m && MODULE_MAP[m]) {
       setModuleFilter(m);
@@ -235,7 +236,8 @@ export const PracticePage: React.FC = () => {
       {/* Main Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] pb-3">
         {[
-          { id: 'practice' as const, label: `分步刷题 (${allQuestions.length})`, icon: BookOpenCheck },
+          { id: 'warmup' as const, label: '基础热身（小/初/高）', icon: Sparkles, accent: true },
+          { id: 'practice' as const, label: `高数分步刷题 (${allQuestions.length})`, icon: BookOpenCheck },
           { id: 'review' as const, label: `今日待复习 (${dueMistakes.length})`, icon: CalendarClock, highlight: dueMistakes.length > 0 },
           { id: 'mistakes' as const, label: `错题本 (${mistakes.filter((m) => !m.resolved).length})`, icon: AlertTriangle },
         ].map((item) => {
@@ -248,10 +250,14 @@ export const PracticePage: React.FC = () => {
               onClick={() => switchTab(item.id)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
                 active
-                  ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
+                  ? item.accent
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
                   : item.highlight
                     ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
-                    : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#efeee9] dark:hover:bg-[#2f2f2d]'
+                    : item.accent
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60'
+                      : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#efeee9] dark:hover:bg-[#2f2f2d]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -260,6 +266,9 @@ export const PracticePage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* ================= TAB 0: K-12 FOUNDATION WARMUP ================= */}
+      {tab === 'warmup' && <WarmupPracticePanel />}
 
       {/* ================= TAB 1: STEP-BY-STEP PRACTICE ================= */}
       {tab === 'practice' && (

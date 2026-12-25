@@ -207,5 +207,6 @@ export interface BackupPayload {
     dailyActivity: DailyActivityRecord[];
     videoProgress?: VideoProgressRecord[];
     customVideos?: CustomVideoRecord[];
+    warmupSolvedIds?: string[];
   };
 }

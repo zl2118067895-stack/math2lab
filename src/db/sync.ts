@@ -21,6 +21,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     dailyActivity,
     videoProgress,
     customVideos,
+    warmupSolvedIds,
   ] = await Promise.all([
     db.topicProgress.toArray(),
     db.attempts.toArray(),
@@ -31,6 +32,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     db.dailyActivity.toArray(),
     db.videoProgress.toArray(),
     db.customVideos.toArray(),
+    getSetting<string[]>('warmupSolvedIds', []),
   ]);
 
   return {
@@ -47,6 +49,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
       dailyActivity,
       videoProgress,
       customVideos,
+      warmupSolvedIds,
     },
   };
 }
@@ -118,6 +121,18 @@ export async function restoreBackupPayload(
       if (data.customVideos?.length) await db.customVideos.bulkPut(data.customVideos);
     }
   );
+
+  if (Array.isArray(data.warmupSolvedIds)) {
+    if (mode === 'replace') {
+      await setSetting<string[]>('warmupSolvedIds', data.warmupSolvedIds);
+    } else {
+      const existingWarmup = await getSetting<string[]>('warmupSolvedIds', []);
+      await setSetting<string[]>(
+        'warmupSolvedIds',
+        Array.from(new Set([...existingWarmup, ...data.warmupSolvedIds]))
+      );
+    }
+  }
 
   return {
     counts: {

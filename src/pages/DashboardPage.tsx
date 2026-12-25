@@ -15,9 +15,10 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { db, setTopicProgress } from '../db/database';
+import { db, getSettingSync, setTopicProgress } from '../db/database';
 import { ALL_TOPICS, MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { SEED_QUESTIONS } from '../data/seedQuestions';
+import { WARMUP_QUESTIONS } from '../data/warmupQuestions';
 import { MathText } from '../components/MathText';
 import { Heatmap } from '../components/Heatmap';
 import { getTodayDateKey, isDueForReview } from '../utils/ebbinghaus';
@@ -40,6 +41,21 @@ export const DashboardPage: React.FC = () => {
   const flashcardsList = useLiveQuery(() => db.flashcards.toArray(), [], []);
   const dailyActivityList = useLiveQuery(() => db.dailyActivity.toArray(), [], []);
   const customQuestionsCount = useLiveQuery(() => db.customQuestions.count(), [], 0);
+  const warmupSettingRec = useLiveQuery(() => db.settings.get('warmupSolvedIds'), []);
+  const warmupSolvedCount = useMemo(() => {
+    let list: string[] = [];
+    if (warmupSettingRec?.value) {
+      try {
+        list = JSON.parse(warmupSettingRec.value) as string[];
+      } catch {
+        list = [];
+      }
+    } else {
+      list = getSettingSync<string[]>('warmupSolvedIds', []);
+    }
+    const valid = new Set(WARMUP_QUESTIONS.map((q) => q.id));
+    return list.filter((id) => valid.has(id)).length;
+  }, [warmupSettingRec]);
 
   const progressMap = useMemo(() => {
     const m = new Map<string, 0 | 1 | 2 | 3>();
@@ -192,6 +208,31 @@ export const DashboardPage: React.FC = () => {
             已掌握考点 {todayStats.masteredTopics}/{todayStats.totalTopics}
           </div>
         </div>
+      </section>
+
+      {/* K-12 Zero-Base Warmup Quick Entry */}
+      <section className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/55 dark:bg-emerald-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+              零基础起跑线
+            </span>
+            <h2 className="text-base font-bold text-emerald-950 dark:text-emerald-100">
+              小学 · 初中 · 高中 最基础计算急救刷题
+            </h2>
+          </div>
+          <p className="text-xs text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed max-w-2xl">
+            觉得高数题无从下手？先花几天打牢分数通分、正负号括号、完全平方、十字相乘、负/分数指数幂与特殊角三角值——内置 40 道保姆级闯关题 + 无限随机计算热身（已通关 {warmupSolvedCount}/{WARMUP_QUESTIONS.length}）。
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/practice?tab=warmup')}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shrink-0"
+        >
+          开始打基础刷题
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </section>
 
       {/* Dependency Visual Chain Overview */}
