@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Layout } from './components/Layout';
 import { DashboardPage } from './pages/DashboardPage';
+import { VideosPage } from './pages/VideosPage';
 import { FormulasPage } from './pages/FormulasPage';
 import { PracticePage } from './pages/PracticePage';
 import { ImportCenterPage } from './pages/ImportCenterPage';
@@ -26,6 +27,7 @@ export const App: React.FC = () => {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="videos" element={<VideosPage />} />
           <Route path="formulas" element={<FormulasPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route

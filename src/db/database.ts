@@ -4,6 +4,7 @@ import type {
   AttemptRecord,
   CustomNoteRecord,
   CustomQuestionRecord,
+  CustomVideoRecord,
   DailyActivityRecord,
   FlashcardRecord,
   GistConfig,
@@ -13,6 +14,7 @@ import type {
   SettingRecord,
   ThemeMode,
   TopicProgressRecord,
+  VideoProgressRecord,
 } from '../types';
 import { EBBINGHAUS_INTERVALS, getNextReviewIso, getTodayDateKey } from '../utils/ebbinghaus';
 
@@ -25,6 +27,8 @@ class Math2LabDB extends Dexie {
   customQuestions!: Table<CustomQuestionRecord, string>;
   dailyActivity!: Table<DailyActivityRecord, string>;
   settings!: Table<SettingRecord, string>;
+  videoProgress!: Table<VideoProgressRecord, string>;
+  customVideos!: Table<CustomVideoRecord, string>;
 
   constructor() {
     super('Math2LabDB');
@@ -37,6 +41,18 @@ class Math2LabDB extends Dexie {
       customQuestions: 'id, moduleId, topicId, difficulty, createdAt',
       dailyActivity: 'date',
       settings: 'key',
+    });
+    this.version(2).stores({
+      topicProgress: 'topicId, moduleId, completed, updatedAt',
+      attempts: '++id, questionId, moduleId, topicId, isCorrect, attemptedAt',
+      mistakes: 'questionId, moduleId, resolved, nextReviewAt, createdAt',
+      flashcards: 'formulaId, moduleId, nextReviewAt, addedAt',
+      customNotes: 'id, moduleId, updatedAt, createdAt',
+      customQuestions: 'id, moduleId, topicId, difficulty, createdAt',
+      dailyActivity: 'date',
+      settings: 'key',
+      videoProgress: 'videoId, moduleId, watched, updatedAt',
+      customVideos: 'id, moduleId, createdAt',
     });
   }
 }
@@ -202,6 +218,34 @@ export async function rateFlashcard(
   });
 
   await recordDailyDelta({ flashcardsReviewed: 1 });
+}
+
+export async function toggleVideoWatched(videoId: string, moduleId: ModuleId): Promise<boolean> {
+  const existing = await db.videoProgress.get(videoId);
+  const nowIso = new Date().toISOString();
+  const nextWatched = !(existing?.watched ?? false);
+  await db.videoProgress.put({
+    videoId,
+    moduleId,
+    watched: nextWatched,
+    note: existing?.note ?? '',
+    watchedAt: nextWatched ? nowIso : existing?.watchedAt,
+    updatedAt: nowIso,
+  });
+  return nextWatched;
+}
+
+export async function saveVideoNote(videoId: string, moduleId: ModuleId, note: string): Promise<void> {
+  const existing = await db.videoProgress.get(videoId);
+  const nowIso = new Date().toISOString();
+  await db.videoProgress.put({
+    videoId,
+    moduleId,
+    watched: existing?.watched ?? false,
+    note,
+    watchedAt: existing?.watchedAt,
+    updatedAt: nowIso,
+  });
 }
 
 export async function setTopicProgress(

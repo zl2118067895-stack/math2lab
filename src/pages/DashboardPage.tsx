@@ -11,6 +11,7 @@ import {
   Flame,
   Layers,
   PenTool,
+  PlayCircle,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -346,6 +347,14 @@ export const DashboardPage: React.FC = () => {
 
                     {/* Quick actions for this module */}
                     <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/videos?module=${mod.id}`)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        看本章中文视频
+                      </button>
                       <button
                         type="button"
                         onClick={() => navigate(`/practice?module=${mod.id}`)}

@@ -19,6 +19,8 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     customNotes,
     customQuestions,
     dailyActivity,
+    videoProgress,
+    customVideos,
   ] = await Promise.all([
     db.topicProgress.toArray(),
     db.attempts.toArray(),
@@ -27,6 +29,8 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     db.customNotes.toArray(),
     db.customQuestions.toArray(),
     db.dailyActivity.toArray(),
+    db.videoProgress.toArray(),
+    db.customVideos.toArray(),
   ]);
 
   return {
@@ -41,6 +45,8 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
       customNotes,
       customQuestions,
       dailyActivity,
+      videoProgress,
+      customVideos,
     },
   };
 }
@@ -73,6 +79,8 @@ export async function restoreBackupPayload(
       db.customNotes,
       db.customQuestions,
       db.dailyActivity,
+      db.videoProgress,
+      db.customVideos,
     ],
     async () => {
       if (mode === 'replace') {
@@ -84,6 +92,8 @@ export async function restoreBackupPayload(
           db.customNotes.clear(),
           db.customQuestions.clear(),
           db.dailyActivity.clear(),
+          db.videoProgress.clear(),
+          db.customVideos.clear(),
         ]);
       }
 
@@ -104,6 +114,8 @@ export async function restoreBackupPayload(
       if (data.customNotes?.length) await db.customNotes.bulkPut(data.customNotes);
       if (data.customQuestions?.length) await db.customQuestions.bulkPut(data.customQuestions);
       if (data.dailyActivity?.length) await db.dailyActivity.bulkPut(data.dailyActivity);
+      if (data.videoProgress?.length) await db.videoProgress.bulkPut(data.videoProgress);
+      if (data.customVideos?.length) await db.customVideos.bulkPut(data.customVideos);
     }
   );
 
@@ -116,6 +128,8 @@ export async function restoreBackupPayload(
       customNotes: data.customNotes?.length ?? 0,
       customQuestions: data.customQuestions?.length ?? 0,
       dailyActivity: data.dailyActivity?.length ?? 0,
+      videoProgress: data.videoProgress?.length ?? 0,
+      customVideos: data.customVideos?.length ?? 0,
     },
   };
 }

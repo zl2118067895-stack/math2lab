@@ -147,6 +147,33 @@ export interface DailyActivityRecord {
   flashcardsReviewed: number;
 }
 
+export interface VideoLesson {
+  id: string;
+  moduleId: ModuleId;
+  topicId?: string;
+  title: string;
+  teacher: string;
+  styleTag: '零基础精讲' | '动画直觉' | '自选课程';
+  bvid?: string;
+  page?: number;
+  externalUrl: string;
+  focusTip: string;
+  isCustom?: boolean;
+}
+
+export interface VideoProgressRecord {
+  videoId: string;
+  moduleId: ModuleId;
+  watched: boolean;
+  note: string;
+  watchedAt?: string;
+  updatedAt: string;
+}
+
+export interface CustomVideoRecord extends VideoLesson {
+  createdAt: string;
+}
+
 export interface SettingRecord {
   key: string;
   value: string;
@@ -178,5 +205,7 @@ export interface BackupPayload {
     customNotes: CustomNoteRecord[];
     customQuestions: CustomQuestionRecord[];
     dailyActivity: DailyActivityRecord[];
+    videoProgress?: VideoProgressRecord[];
+    customVideos?: CustomVideoRecord[];
   };
 }

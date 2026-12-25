@@ -8,6 +8,7 @@ import {
   FolderUp,
   Moon,
   PenTool,
+  PlayCircle,
   Settings,
   Sun,
   WifiOff,
@@ -71,6 +72,7 @@ export const Layout: React.FC = () => {
 
   const navItems = [
     { to: '/', label: '知识图谱', shortLabel: '图谱', icon: Compass, badge: 0 },
+    { to: '/videos', label: '视频小课', shortLabel: '视频', icon: PlayCircle, badge: 0 },
     { to: '/formulas', label: '公式实验室', shortLabel: '公式', icon: BookOpen, badge: flashcardsCount },
     { to: '/practice', label: '刷题与错题本', shortLabel: '刷题', icon: PenTool, badge: dueMistakesCount, badgeDanger: true },
     { to: '/visual-lab', label: '动态实验', shortLabel: '实验', icon: Activity, badge: 0 },
@@ -191,6 +193,19 @@ export const Layout: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-1">
+              <NavLink
+                to="/import"
+                className={({ isActive }) =>
+                  `p-2 rounded-lg transition ${
+                    isActive
+                      ? 'bg-[#efeee9] dark:bg-[#2c2c2a] text-blue-600 dark:text-blue-400'
+                      : 'text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#f1f0ec] dark:hover:bg-[#2a2a28]'
+                  }`
+                }
+                aria-label="导入与笔记"
+              >
+                <FolderUp className="w-4 h-4" />
+              </NavLink>
               <button
                 type="button"
                 onClick={toggleLightDark}
