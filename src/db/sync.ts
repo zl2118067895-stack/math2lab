@@ -3,12 +3,69 @@ import {
   DEFAULT_GIST_CONFIG,
   getSetting,
   getSettingSync,
+  registerMutationHook,
   setSetting,
   setSettingSync,
 } from './database';
 import type { BackupPayload, CustomQuestionRecord, GistConfig } from '../types';
 
 const GIST_FILENAME = 'math2lab-sync-data.json';
+
+export type SyncStatusState = {
+  state: 'idle' | 'syncing' | 'synced' | 'error';
+  message?: string;
+  lastSyncAt?: string;
+};
+
+type SyncListener = (status: SyncStatusState) => void;
+const syncListeners = new Set<SyncListener>();
+let currentSyncStatus: SyncStatusState = {
+  state: 'idle',
+  lastSyncAt: getSettingSync<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG).lastSyncAt,
+};
+
+function emitSyncStatus(next: SyncStatusState) {
+  currentSyncStatus = next;
+  syncListeners.forEach((fn) => fn(next));
+}
+
+export function subscribeSyncStatus(fn: SyncListener): () => void {
+  syncListeners.add(fn);
+  fn(currentSyncStatus);
+  return () => syncListeners.delete(fn);
+}
+
+let isApplyingRemoteRestore = false;
+let autoPushTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function scheduleAutoPush(): void {
+  if (isApplyingRemoteRestore) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+  const cfg = getSettingSync<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
+  if (!cfg.token.trim() || !cfg.gistId.trim() || cfg.autoSync === false) return;
+
+  if (autoPushTimer) clearTimeout(autoPushTimer);
+  autoPushTimer = setTimeout(async () => {
+    autoPushTimer = null;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    const latestCfg = await getGistConfig();
+    if (!latestCfg.token.trim() || !latestCfg.gistId.trim() || latestCfg.autoSync === false) return;
+    emitSyncStatus({ state: 'syncing', message: '自动上传中...' });
+    try {
+      const res = await pushToGitHubGist(latestCfg);
+      emitSyncStatus({ state: 'synced', message: '已自动同步', lastSyncAt: res.syncedAt });
+    } catch {
+      emitSyncStatus({
+        state: 'error',
+        message: '自动上传失败（可稍后手动同步）',
+        lastSyncAt: latestCfg.lastSyncAt,
+      });
+    }
+  }, 2500);
+}
+
+registerMutationHook(scheduleAutoPush);
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
   const [
@@ -65,76 +122,173 @@ export function validateBackupPayload(raw: unknown): BackupPayload {
   return obj as BackupPayload;
 }
 
+function isNewerIso(a?: string, b?: string): boolean {
+  if (!a) return false;
+  if (!b) return true;
+  return new Date(a).getTime() >= new Date(b).getTime();
+}
+
 export async function restoreBackupPayload(
   payload: BackupPayload,
   mode: 'replace' | 'merge' = 'replace'
-): Promise<{ counts: Record<string, number> }> {
+): Promise<{ counts: Record<string, number>; exportedAt: string }> {
   const validated = validateBackupPayload(payload);
   const { data } = validated;
 
-  await db.transaction(
-    'rw',
-    [
-      db.topicProgress,
-      db.attempts,
-      db.mistakes,
-      db.flashcards,
-      db.customNotes,
-      db.customQuestions,
-      db.dailyActivity,
-      db.videoProgress,
-      db.customVideos,
-    ],
-    async () => {
-      if (mode === 'replace') {
-        await Promise.all([
-          db.topicProgress.clear(),
-          db.attempts.clear(),
-          db.mistakes.clear(),
-          db.flashcards.clear(),
-          db.customNotes.clear(),
-          db.customQuestions.clear(),
-          db.dailyActivity.clear(),
-          db.videoProgress.clear(),
-          db.customVideos.clear(),
-        ]);
-      }
-
-      if (data.topicProgress?.length) await db.topicProgress.bulkPut(data.topicProgress);
-      if (data.attempts?.length) {
-        const sanitizedAttempts = data.attempts.map(({ id: _id, ...rest }) => rest);
+  isApplyingRemoteRestore = true;
+  try {
+    await db.transaction(
+      'rw',
+      [
+        db.topicProgress,
+        db.attempts,
+        db.mistakes,
+        db.flashcards,
+        db.customNotes,
+        db.customQuestions,
+        db.dailyActivity,
+        db.videoProgress,
+        db.customVideos,
+      ],
+      async () => {
         if (mode === 'replace') {
-          await db.attempts.bulkAdd(sanitizedAttempts);
-        } else {
+          await Promise.all([
+            db.topicProgress.clear(),
+            db.attempts.clear(),
+            db.mistakes.clear(),
+            db.flashcards.clear(),
+            db.customNotes.clear(),
+            db.customQuestions.clear(),
+            db.dailyActivity.clear(),
+            db.videoProgress.clear(),
+            db.customVideos.clear(),
+          ]);
+
+          if (data.topicProgress?.length) await db.topicProgress.bulkPut(data.topicProgress);
+          if (data.attempts?.length) {
+            const sanitizedAttempts = data.attempts.map(({ id: _id, ...rest }) => rest);
+            await db.attempts.bulkAdd(sanitizedAttempts);
+          }
+          if (data.mistakes?.length) await db.mistakes.bulkPut(data.mistakes);
+          if (data.flashcards?.length) await db.flashcards.bulkPut(data.flashcards);
+          if (data.customNotes?.length) await db.customNotes.bulkPut(data.customNotes);
+          if (data.customQuestions?.length) await db.customQuestions.bulkPut(data.customQuestions);
+          if (data.dailyActivity?.length) await db.dailyActivity.bulkPut(data.dailyActivity);
+          if (data.videoProgress?.length) await db.videoProgress.bulkPut(data.videoProgress);
+          if (data.customVideos?.length) await db.customVideos.bulkPut(data.customVideos);
+          return;
+        }
+
+        // Smart conflict-free merge mode (never lets stale data overwrite newer progress!)
+        if (data.topicProgress?.length) {
+          const existing = new Map((await db.topicProgress.toArray()).map((r) => [r.topicId, r]));
+          const toPut = data.topicProgress.filter((incoming) => {
+            const cur = existing.get(incoming.topicId);
+            return !cur || isNewerIso(incoming.updatedAt, cur.updatedAt);
+          });
+          if (toPut.length) await db.topicProgress.bulkPut(toPut);
+        }
+
+        if (data.attempts?.length) {
+          const sanitizedAttempts = data.attempts.map(({ id: _id, ...rest }) => rest);
           const existing = await db.attempts.toArray();
           const sigs = new Set(existing.map((a) => `${a.questionId}|${a.attemptedAt}`));
           const fresh = sanitizedAttempts.filter((a) => !sigs.has(`${a.questionId}|${a.attemptedAt}`));
           if (fresh.length) await db.attempts.bulkAdd(fresh);
         }
-      }
-      if (data.mistakes?.length) await db.mistakes.bulkPut(data.mistakes);
-      if (data.flashcards?.length) await db.flashcards.bulkPut(data.flashcards);
-      if (data.customNotes?.length) await db.customNotes.bulkPut(data.customNotes);
-      if (data.customQuestions?.length) await db.customQuestions.bulkPut(data.customQuestions);
-      if (data.dailyActivity?.length) await db.dailyActivity.bulkPut(data.dailyActivity);
-      if (data.videoProgress?.length) await db.videoProgress.bulkPut(data.videoProgress);
-      if (data.customVideos?.length) await db.customVideos.bulkPut(data.customVideos);
-    }
-  );
 
-  if (Array.isArray(data.warmupSolvedIds)) {
-    if (mode === 'replace') {
-      await setSetting<string[]>('warmupSolvedIds', data.warmupSolvedIds);
-    } else {
-      const existingWarmup = await getSetting<string[]>('warmupSolvedIds', []);
-      await setSetting<string[]>(
-        'warmupSolvedIds',
-        Array.from(new Set([...existingWarmup, ...data.warmupSolvedIds]))
-      );
+        if (data.mistakes?.length) {
+          const existing = new Map((await db.mistakes.toArray()).map((r) => [r.questionId, r]));
+          const toPut = data.mistakes.map((incoming) => {
+            const cur = existing.get(incoming.questionId);
+            if (!cur) return incoming;
+            const incomingTime = incoming.lastReviewedAt || incoming.createdAt;
+            const curTime = cur.lastReviewedAt || cur.createdAt;
+            const newer = isNewerIso(incomingTime, curTime) ? incoming : cur;
+            return {
+              ...newer,
+              tags: Array.from(new Set([...cur.tags, ...incoming.tags])),
+              wrongCount: Math.max(cur.wrongCount, incoming.wrongCount),
+              userNote: newer.userNote || cur.userNote || incoming.userNote,
+            };
+          });
+          if (toPut.length) await db.mistakes.bulkPut(toPut);
+        }
+
+        if (data.flashcards?.length) {
+          const existing = new Map((await db.flashcards.toArray()).map((r) => [r.formulaId, r]));
+          const toPut = data.flashcards.filter((incoming) => {
+            const cur = existing.get(incoming.formulaId);
+            if (!cur) return true;
+            return (
+              incoming.reviewCount >= cur.reviewCount ||
+              isNewerIso(incoming.lastReviewedAt || incoming.addedAt, cur.lastReviewedAt || cur.addedAt)
+            );
+          });
+          if (toPut.length) await db.flashcards.bulkPut(toPut);
+        }
+
+        if (data.customNotes?.length) {
+          const existing = new Map((await db.customNotes.toArray()).map((r) => [r.id, r]));
+          const toPut = data.customNotes.filter((incoming) => {
+            const cur = existing.get(incoming.id);
+            return !cur || isNewerIso(incoming.updatedAt, cur.updatedAt);
+          });
+          if (toPut.length) await db.customNotes.bulkPut(toPut);
+        }
+
+        if (data.customQuestions?.length) {
+          await db.customQuestions.bulkPut(data.customQuestions);
+        }
+
+        if (data.dailyActivity?.length) {
+          const existing = new Map((await db.dailyActivity.toArray()).map((r) => [r.date, r]));
+          const toPut = data.dailyActivity.map((incoming) => {
+            const cur = existing.get(incoming.date);
+            if (!cur) return incoming;
+            return {
+              date: incoming.date,
+              questionsAnswered: Math.max(cur.questionsAnswered, incoming.questionsAnswered),
+              correctCount: Math.max(cur.correctCount, incoming.correctCount),
+              mistakesReviewed: Math.max(cur.mistakesReviewed, incoming.mistakesReviewed),
+              flashcardsReviewed: Math.max(cur.flashcardsReviewed, incoming.flashcardsReviewed),
+            };
+          });
+          if (toPut.length) await db.dailyActivity.bulkPut(toPut);
+        }
+
+        if (data.videoProgress?.length) {
+          const existing = new Map((await db.videoProgress.toArray()).map((r) => [r.videoId, r]));
+          const toPut = data.videoProgress.filter((incoming) => {
+            const cur = existing.get(incoming.videoId);
+            return !cur || isNewerIso(incoming.updatedAt, cur.updatedAt);
+          });
+          if (toPut.length) await db.videoProgress.bulkPut(toPut);
+        }
+
+        if (data.customVideos?.length) {
+          await db.customVideos.bulkPut(data.customVideos);
+        }
+      }
+    );
+
+    if (Array.isArray(data.warmupSolvedIds)) {
+      if (mode === 'replace') {
+        await setSetting<string[]>('warmupSolvedIds', data.warmupSolvedIds);
+      } else {
+        const existingWarmup = await getSetting<string[]>('warmupSolvedIds', []);
+        await setSetting<string[]>(
+          'warmupSolvedIds',
+          Array.from(new Set([...existingWarmup, ...data.warmupSolvedIds]))
+        );
+      }
     }
+  } finally {
+    isApplyingRemoteRestore = false;
   }
 
   return {
+    exportedAt: validated.exportedAt,
     counts: {
       topicProgress: data.topicProgress?.length ?? 0,
       attempts: data.attempts?.length ?? 0,
@@ -143,8 +297,9 @@ export async function restoreBackupPayload(
       customNotes: data.customNotes?.length ?? 0,
       customQuestions: data.customQuestions?.length ?? 0,
       dailyActivity: data.dailyActivity?.length ?? 0,
-      videoProgress: data.videoProgress?.length ?? 0,
+      videoProgress: data.videoProgress?.filter((v) => v.watched).length ?? 0,
       customVideos: data.customVideos?.length ?? 0,
+      warmupSolvedIds: data.warmupSolvedIds?.length ?? 0,
     },
   };
 }
@@ -177,8 +332,13 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
   const token = config.token.trim();
   if (!token) throw new Error('请先填写 GitHub Personal Access Token（需包含 gist 权限）');
 
-  // Persist credentials immediately before network call so iOS background kills never lose them
-  setSettingSync<GistConfig>('gistConfig', { ...config, token, gistId: config.gistId.trim() });
+  const autoSync = config.autoSync !== false;
+  setSettingSync<GistConfig>('gistConfig', {
+    ...config,
+    token,
+    gistId: config.gistId.trim(),
+    autoSync,
+  });
 
   const payload = await buildBackupPayload();
   const content = JSON.stringify(payload, null, 2);
@@ -194,6 +354,7 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
   if (!gistId) {
     const res = await fetch('https://api.github.com/gists', {
       method: 'POST',
+      cache: 'no-store',
       headers,
       body: JSON.stringify({
         description: 'Math2Lab 考研数学二学习进度与错题本私有云同步数据',
@@ -213,6 +374,7 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
   } else {
     const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
       method: 'PATCH',
+      cache: 'no-store',
       headers,
       body: JSON.stringify({
         description: 'Math2Lab 考研数学二学习进度与错题本私有云同步数据',
@@ -231,9 +393,11 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
   await setSetting<GistConfig>('gistConfig', {
     token,
     gistId,
+    autoSync,
     lastSyncAt: syncedAt,
     lastSyncDirection: 'push',
   });
+  emitSyncStatus({ state: 'synced', message: '已推送到云端', lastSyncAt: syncedAt });
 
   return { gistId, syncedAt, created };
 }
@@ -241,21 +405,26 @@ export async function pushToGitHubGist(config: GistConfig): Promise<{ gistId: st
 export async function pullFromGitHubGist(
   config: GistConfig,
   mode: 'replace' | 'merge' = 'merge'
-): Promise<{ syncedAt: string; counts: Record<string, number> }> {
+): Promise<{ syncedAt: string; cloudExportedAt: string; counts: Record<string, number> }> {
   const token = config.token.trim();
   const gistId = config.gistId.trim();
   if (!token) throw new Error('请先填写 GitHub Personal Access Token');
   if (!gistId) throw new Error('请先填写 Gist ID（或先在另一台设备上点击一次“推送到云端”自动生成）');
 
-  // Persist credentials immediately before network call so iOS background kills never lose them
-  setSettingSync<GistConfig>('gistConfig', { ...config, token, gistId });
+  const autoSync = config.autoSync !== false;
+  setSettingSync<GistConfig>('gistConfig', { ...config, token, gistId, autoSync });
 
-  const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-    },
-  });
+  // Cache-bust query + no-store bypasses Safari & GitHub 60s GET cache!
+  const res = await fetch(
+    `https://api.github.com/gists/${encodeURIComponent(gistId)}?t=${Date.now()}`,
+    {
+      cache: 'no-store',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+      },
+    }
+  );
 
   if (!res.ok) {
     const errText = await res.text();
@@ -263,6 +432,7 @@ export async function pullFromGitHubGist(
   }
 
   const json = (await res.json()) as {
+    updated_at?: string;
     files?: Record<string, { content?: string; raw_url?: string; truncated?: boolean }>;
   };
 
@@ -273,30 +443,103 @@ export async function pullFromGitHubGist(
 
   let rawText = fileObj.content ?? '';
   if (fileObj.truncated && fileObj.raw_url) {
-    const rawRes = await fetch(fileObj.raw_url);
+    const sep = fileObj.raw_url.includes('?') ? '&' : '?';
+    const rawRes = await fetch(`${fileObj.raw_url}${sep}t=${Date.now()}`, { cache: 'no-store' });
     rawText = await rawRes.text();
   }
 
   const parsed = JSON.parse(rawText) as BackupPayload;
-  const { counts } = await restoreBackupPayload(parsed, mode);
+  const { counts, exportedAt } = await restoreBackupPayload(parsed, mode);
 
   const syncedAt = new Date().toISOString();
   await setSetting<GistConfig>('gistConfig', {
     token,
     gistId,
+    autoSync,
     lastSyncAt: syncedAt,
     lastSyncDirection: 'pull',
   });
+  emitSyncStatus({ state: 'synced', message: '已从云端拉取', lastSyncAt: syncedAt });
 
-  return { syncedAt, counts };
+  return { syncedAt, cloudExportedAt: exportedAt || json.updated_at || syncedAt, counts };
+}
+
+/**
+ * One-click smart bidirectional sync:
+ * 1) Pull latest cloud snapshot (no-cache) and smart-merge with local
+ * 2) Push merged result back so both devices hold the complete latest union!
+ */
+export async function smartBidirectionalSync(
+  config?: GistConfig
+): Promise<{ syncedAt: string; cloudExportedAt: string; counts: Record<string, number> }> {
+  const cfg = config ?? (await getGistConfig());
+  if (!cfg.token.trim()) throw new Error('请先在设置页填写 GitHub Personal Access Token');
+  if (!cfg.gistId.trim()) {
+    const pushed = await pushToGitHubGist(cfg);
+    const payload = await buildBackupPayload();
+    return {
+      syncedAt: pushed.syncedAt,
+      cloudExportedAt: pushed.syncedAt,
+      counts: {
+        topicProgress: payload.data.topicProgress.length,
+        attempts: payload.data.attempts.length,
+        mistakes: payload.data.mistakes.length,
+        flashcards: payload.data.flashcards.length,
+        customNotes: payload.data.customNotes.length,
+        customQuestions: payload.data.customQuestions.length,
+        videoProgress: payload.data.videoProgress?.filter((v) => v.watched).length ?? 0,
+        warmupSolvedIds: payload.data.warmupSolvedIds?.length ?? 0,
+      },
+    };
+  }
+
+  emitSyncStatus({ state: 'syncing', message: '双向同步中...' });
+  try {
+    const pulled = await pullFromGitHubGist(cfg, 'merge');
+    const pushed = await pushToGitHubGist({ ...cfg, autoSync: cfg.autoSync !== false });
+    await setSetting<GistConfig>('gistConfig', {
+      token: cfg.token.trim(),
+      gistId: pushed.gistId,
+      autoSync: cfg.autoSync !== false,
+      lastSyncAt: pushed.syncedAt,
+      lastSyncDirection: 'both',
+    });
+    emitSyncStatus({ state: 'synced', message: '双向同步完成', lastSyncAt: pushed.syncedAt });
+    return {
+      syncedAt: pushed.syncedAt,
+      cloudExportedAt: pulled.cloudExportedAt,
+      counts: pulled.counts,
+    };
+  } catch (err) {
+    emitSyncStatus({
+      state: 'error',
+      message: err instanceof Error ? err.message : '同步失败',
+      lastSyncAt: cfg.lastSyncAt,
+    });
+    throw err;
+  }
+}
+
+export async function autoPullOnStartup(): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  const cfg = await getGistConfig();
+  if (!cfg.token.trim() || !cfg.gistId.trim() || cfg.autoSync === false) return;
+  emitSyncStatus({ state: 'syncing', message: '正在同步云端进度...' });
+  try {
+    await pullFromGitHubGist(cfg, 'merge');
+  } catch {
+    emitSyncStatus({ state: 'idle', lastSyncAt: cfg.lastSyncAt });
+  }
 }
 
 export function getGistConfigSync(): GistConfig {
-  return getSettingSync<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
+  const cfg = getSettingSync<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
+  return { autoSync: true, ...cfg };
 }
 
 export async function getGistConfig(): Promise<GistConfig> {
-  return getSetting<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
+  const cfg = await getSetting<GistConfig>('gistConfig', DEFAULT_GIST_CONFIG);
+  return { autoSync: true, ...cfg };
 }
 
 // Custom Question Bank Schema Validation

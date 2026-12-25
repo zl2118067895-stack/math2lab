@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
   BookOpenCheck,
@@ -21,6 +22,7 @@ import {
   type WarmupStage,
 } from '../data/warmupQuestions';
 import {
+  db,
   getSetting,
   getSettingSync,
   recordDailyDelta,
@@ -36,6 +38,7 @@ export const WarmupPracticePanel: React.FC = () => {
   const [solvedIds, setSolvedIds] = useState<string[]>(() =>
     getSettingSync<string[]>('warmupSolvedIds', [])
   );
+  const liveWarmupSetting = useLiveQuery(() => db.settings.get('warmupSolvedIds'), []);
 
   // Curated mode index
   const [curatedIdx, setCuratedIdx] = useState(0);
@@ -52,12 +55,23 @@ export const WarmupPracticePanel: React.FC = () => {
   const [showSolutionBeforePick, setShowSolutionBeforePick] = useState(false);
 
   useEffect(() => {
+    if (liveWarmupSetting?.value) {
+      try {
+        const parsed = JSON.parse(liveWarmupSetting.value) as string[];
+        if (Array.isArray(parsed)) {
+          setSolvedIds(parsed);
+          return;
+        }
+      } catch {
+        // fallback below
+      }
+    }
     getSetting<string[]>('warmupSolvedIds', []).then((loaded) => {
       if (loaded.length > 0) {
         setSolvedIds((prev) => Array.from(new Set([...prev, ...loaded])));
       }
     });
-  }, []);
+  }, [liveWarmupSetting?.value]);
 
   const solvedSet = useMemo(() => new Set(solvedIds), [solvedIds]);
 

@@ -9,11 +9,19 @@ import {
   Moon,
   PenTool,
   PlayCircle,
+  RefreshCw,
   Settings,
   Sun,
   WifiOff,
 } from 'lucide-react';
 import { db, getThemeSetting, saveThemeSetting } from '../db/database';
+import {
+  autoPullOnStartup,
+  getGistConfigSync,
+  smartBidirectionalSync,
+  subscribeSyncStatus,
+  type SyncStatusState,
+} from '../db/sync';
 import { isDueForReview } from '../utils/ebbinghaus';
 import type { ThemeMode } from '../types';
 
@@ -28,6 +36,11 @@ export const Layout: React.FC = () => {
   const location = useLocation();
   const [theme, setTheme] = useState<ThemeMode>('system');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [syncStatus, setSyncStatus] = useState<SyncStatusState>({ state: 'idle' });
+  const [hasGistCreds, setHasGistCreds] = useState(() => {
+    const c = getGistConfigSync();
+    return Boolean(c.token.trim() && c.gistId.trim());
+  });
 
   const dueMistakesCount = useLiveQuery(async () => {
     const all = await db.mistakes.toArray();
@@ -50,17 +63,48 @@ export const Layout: React.FC = () => {
     };
     media.addEventListener('change', onMediaChange);
 
-    const onOnline = () => setIsOffline(false);
+    const onOnline = () => {
+      setIsOffline(false);
+      void autoPullOnStartup();
+    };
     const onOffline = () => setIsOffline(true);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+
+    const unsubSync = subscribeSyncStatus((st) => {
+      setSyncStatus(st);
+      const c = getGistConfigSync();
+      setHasGistCreds(Boolean(c.token.trim() && c.gistId.trim()));
+    });
+
+    // Auto-pull latest cloud progress on launch & when returning to foreground on iPhone
+    void autoPullOnStartup();
+    let lastVisiblePull = Date.now();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastVisiblePull > 15000) {
+        lastVisiblePull = Date.now();
+        void autoPullOnStartup();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       media.removeEventListener('change', onMediaChange);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubSync();
     };
   }, []);
+
+  const handleQuickSync = async () => {
+    if (syncStatus.state === 'syncing') return;
+    try {
+      await smartBidirectionalSync();
+    } catch {
+      // Status already reflected via subscribeSyncStatus
+    }
+  };
 
   const toggleLightDark = async () => {
     const currentlyDark = document.documentElement.classList.contains('dark');
@@ -156,6 +200,38 @@ export const Layout: React.FC = () => {
               <span>离线运行 · 内置题库可用</span>
             </div>
           )}
+          {hasGistCreds && !isOffline && (
+            <button
+              type="button"
+              onClick={handleQuickSync}
+              disabled={syncStatus.state === 'syncing'}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs bg-[#efeee9] dark:bg-[#2a2a28] hover:bg-[#e5e4df] dark:hover:bg-[#343432] text-[#4a4842] dark:text-[#d4d3ce] transition"
+              title="点击立即双向云同步（自动拉取并推送）"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <RefreshCw
+                  className={`w-3.5 h-3.5 shrink-0 text-blue-500 ${
+                    syncStatus.state === 'syncing' ? 'animate-spin' : ''
+                  }`}
+                />
+                <span className="truncate">
+                  {syncStatus.state === 'syncing'
+                    ? syncStatus.message || '云同步中...'
+                    : syncStatus.state === 'error'
+                      ? '云同步重试'
+                      : '立即双向同步'}
+                </span>
+              </span>
+              {syncStatus.lastSyncAt && syncStatus.state !== 'syncing' && (
+                <span className="text-[10px] text-[#787774] shrink-0 ml-1">
+                  {new Date(syncStatus.lastSyncAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              )}
+            </button>
+          )}
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
               纯静态 PWA · 零后端
@@ -193,6 +269,20 @@ export const Layout: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-1">
+              {hasGistCreds && !isOffline && (
+                <button
+                  type="button"
+                  onClick={handleQuickSync}
+                  disabled={syncStatus.state === 'syncing'}
+                  className="p-2 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-[#f1f0ec] dark:hover:bg-[#2a2a28]"
+                  aria-label="立即双向云同步"
+                  title="立即双向云同步"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`}
+                  />
+                </button>
+              )}
               <NavLink
                 to="/import"
                 className={({ isActive }) =>

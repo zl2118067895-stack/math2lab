@@ -182,8 +182,9 @@ export interface SettingRecord {
 export interface GistConfig {
   token: string;
   gistId: string;
+  autoSync?: boolean;
   lastSyncAt?: string;
-  lastSyncDirection?: 'push' | 'pull';
+  lastSyncDirection?: 'push' | 'pull' | 'both';
 }
 
 export interface AiConfig {

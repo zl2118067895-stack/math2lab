@@ -59,6 +59,14 @@ class Math2LabDB extends Dexie {
 
 export const db = new Math2LabDB();
 
+let mutationHook: (() => void) | null = null;
+export function registerMutationHook(fn: () => void): void {
+  mutationHook = fn;
+}
+export function notifyLocalChange(): void {
+  mutationHook?.();
+}
+
 export async function recordDailyDelta(delta: {
   questionsAnswered?: number;
   correctCount?: number;
@@ -84,6 +92,7 @@ export async function recordDailyDelta(delta: {
       flashcardsReviewed: delta.flashcardsReviewed ?? 0,
     });
   }
+  notifyLocalChange();
 }
 
 export async function recordQuestionAttempt(params: {
@@ -177,12 +186,14 @@ export async function updateMistakeMeta(
     ...existing,
     ...updates,
   });
+  notifyLocalChange();
 }
 
 export async function toggleFlashcard(formulaId: string, moduleId: ModuleId): Promise<boolean> {
   const existing = await db.flashcards.get(formulaId);
   if (existing) {
     await db.flashcards.delete(formulaId);
+    notifyLocalChange();
     return false;
   }
   const now = new Date();
@@ -194,6 +205,7 @@ export async function toggleFlashcard(formulaId: string, moduleId: ModuleId): Pr
     nextReviewAt: now.toISOString(),
     addedAt: now.toISOString(),
   });
+  notifyLocalChange();
   return true;
 }
 
@@ -232,6 +244,7 @@ export async function toggleVideoWatched(videoId: string, moduleId: ModuleId): P
     watchedAt: nextWatched ? nowIso : existing?.watchedAt,
     updatedAt: nowIso,
   });
+  notifyLocalChange();
   return nextWatched;
 }
 
@@ -246,6 +259,7 @@ export async function saveVideoNote(videoId: string, moduleId: ModuleId, note: s
     watchedAt: existing?.watchedAt,
     updatedAt: nowIso,
   });
+  notifyLocalChange();
 }
 
 export async function setTopicProgress(
@@ -260,6 +274,7 @@ export async function setTopicProgress(
     confidence,
     updatedAt: new Date().toISOString(),
   });
+  notifyLocalChange();
 }
 
 const LS_SETTING_PREFIX = 'math2lab:setting:';
@@ -325,6 +340,9 @@ export async function setSetting<T>(key: string, value: T): Promise<void> {
     await db.settings.put({ key, value: serialized });
   } catch {
     // localStorage already saved synchronously
+  }
+  if (key === 'warmupSolvedIds') {
+    notifyLocalChange();
   }
 }
 

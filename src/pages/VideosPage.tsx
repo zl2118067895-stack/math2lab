@@ -16,7 +16,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { db, saveVideoNote, toggleVideoWatched } from '../db/database';
+import { db, notifyLocalChange, saveVideoNote, toggleVideoWatched } from '../db/database';
 import { CURATED_VIDEOS, parseVideoInput } from '../data/videos';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
@@ -178,6 +178,7 @@ export const VideosPage: React.FC = () => {
       createdAt: new Date().toISOString(),
     };
     await db.customVideos.put(rec);
+    notifyLocalChange();
     setAddModalOpen(false);
     setCustomUrl('');
     setCustomTitle('');
@@ -188,6 +189,7 @@ export const VideosPage: React.FC = () => {
 
   const handleDeleteCustomVideo = async (id: string) => {
     await db.customVideos.delete(id);
+    notifyLocalChange();
     if (selectedVideoId === id) setSelectedVideoId(null);
   };
 

@@ -11,7 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { db } from '../db/database';
+import { db, notifyLocalChange } from '../db/database';
 import {
   parseAndValidateQuestionImport,
   triggerJsonDownload,
@@ -152,6 +152,7 @@ export const ImportCenterPage: React.FC = () => {
     }
 
     if (imported > 0) {
+      notifyLocalChange();
       setSelectedNoteId(lastId);
       setEditingNote(null);
       setFeedback({ type: 'ok', msg: `成功导入 ${imported} 篇 Markdown 笔记到 IndexedDB（自动支持 LaTeX 渲染）！` });
@@ -182,6 +183,7 @@ export const ImportCenterPage: React.FC = () => {
   const confirmImportQuestions = async () => {
     if (!stagedQuestions?.length) return;
     await db.customQuestions.bulkPut(stagedQuestions);
+    notifyLocalChange();
     const count = stagedQuestions.length;
     setStagedQuestions(null);
     setFeedback({
@@ -207,6 +209,7 @@ export const ImportCenterPage: React.FC = () => {
     if (!editingNote) return;
     const updated = { ...editingNote, updatedAt: new Date().toISOString() };
     await db.customNotes.put(updated);
+    notifyLocalChange();
     setSelectedNoteId(updated.id);
     setEditingNote(null);
     setFeedback({ type: 'ok', msg: '笔记已保存到本地 IndexedDB。' });
@@ -214,6 +217,7 @@ export const ImportCenterPage: React.FC = () => {
 
   const deleteNote = async (id: string) => {
     await db.customNotes.delete(id);
+    notifyLocalChange();
     if (selectedNoteId === id) setSelectedNoteId(null);
     if (editingNote?.id === id) setEditingNote(null);
   };

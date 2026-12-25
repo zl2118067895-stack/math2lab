@@ -13,6 +13,7 @@ import {
   Loader2,
   Monitor,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   Sun,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   db,
+  getSettingSync,
   getThemeSetting,
   saveThemeSetting,
   setSetting,
@@ -31,6 +33,7 @@ import {
   pullFromGitHubGist,
   pushToGitHubGist,
   restoreBackupPayload,
+  smartBidirectionalSync,
   triggerJsonDownload,
   validateBackupPayload,
 } from '../db/sync';
@@ -78,16 +81,29 @@ export const SettingsPage: React.FC = () => {
   const backupInputRef = useRef<HTMLInputElement>(null);
 
   const dbStats = useLiveQuery(async () => {
-    const [topics, attempts, mistakes, flashcards, notes, customQs] = await Promise.all([
-      db.topicProgress.count(),
-      db.attempts.count(),
-      db.mistakes.count(),
-      db.flashcards.count(),
-      db.customNotes.count(),
-      db.customQuestions.count(),
-    ]);
-    return { topics, attempts, mistakes, flashcards, notes, customQs };
-  }, [], { topics: 0, attempts: 0, mistakes: 0, flashcards: 0, notes: 0, customQs: 0 });
+    const [topics, attempts, mistakes, flashcards, notes, customQs, videos, warmupRec] =
+      await Promise.all([
+        db.topicProgress.count(),
+        db.attempts.count(),
+        db.mistakes.count(),
+        db.flashcards.count(),
+        db.customNotes.count(),
+        db.customQuestions.count(),
+        db.videoProgress.filter((v) => v.watched).count(),
+        db.settings.get('warmupSolvedIds'),
+      ]);
+    let warmup = 0;
+    if (warmupRec?.value) {
+      try {
+        warmup = (JSON.parse(warmupRec.value) as string[]).length;
+      } catch {
+        warmup = 0;
+      }
+    } else {
+      warmup = getSettingSync<string[]>('warmupSolvedIds', []).length;
+    }
+    return { topics, attempts, mistakes, flashcards, notes, customQs, videos, warmup };
+  }, [], { topics: 0, attempts: 0, mistakes: 0, flashcards: 0, notes: 0, customQs: 0, videos: 0, warmup: 0 });
 
   useEffect(() => {
     getThemeSetting().then(setTheme);
@@ -176,12 +192,31 @@ export const SettingsPage: React.FC = () => {
     try {
       const res = await pullFromGitHubGist(gist, syncMode);
       setGist((prev) => ({ ...prev, lastSyncAt: res.syncedAt, lastSyncDirection: 'pull' }));
+      const cloudTime = new Date(res.cloudExportedAt).toLocaleString();
       setToast({
         type: 'ok',
-        text: `已从云端拉取并${syncMode === 'merge' ? '合并' : '覆盖'}本地数据（错题 ${res.counts.mistakes}、笔记 ${res.counts.customNotes}、记忆卡 ${res.counts.flashcards}）！`,
+        text: `已从云端拉取并${syncMode === 'merge' ? '智能合并' : '完全覆盖'}（云端保存于 ${cloudTime}）：小初高热身 ${res.counts.warmupSolvedIds}、高数刷题 ${res.counts.attempts}、视频已看 ${res.counts.videoProgress}、考点 ${res.counts.topicProgress}、错题 ${res.counts.mistakes}、记忆卡 ${res.counts.flashcards}、笔记 ${res.counts.customNotes}。`,
       });
     } catch (err) {
       setToast({ type: 'err', text: err instanceof Error ? err.message : '拉取失败' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleBidirectionalSync = async () => {
+    setBusyAction('gist-both');
+    setToast(null);
+    try {
+      const res = await smartBidirectionalSync(gist);
+      const latest = await getGistConfig();
+      setGist(latest);
+      setToast({
+        type: 'ok',
+        text: `双向云同步完成（${new Date(res.syncedAt).toLocaleTimeString()}）：已将本机与云端全部进度合并并更新到私有 Gist！`,
+      });
+    } catch (err) {
+      setToast({ type: 'err', text: err instanceof Error ? err.message : '双向同步失败' });
     } finally {
       setBusyAction(null);
     }
@@ -272,10 +307,12 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           {[
+            { label: '小初高热身', v: dbStats.warmup },
+            { label: '高数刷题', v: dbStats.attempts },
+            { label: '视频已看', v: dbStats.videos },
             { label: '考点进度', v: dbStats.topics },
-            { label: '刷题记录', v: dbStats.attempts },
             { label: '错题条目', v: dbStats.mistakes },
             { label: '记忆卡片', v: dbStats.flashcards },
             { label: '自建笔记', v: dbStats.notes },
@@ -358,7 +395,7 @@ export const SettingsPage: React.FC = () => {
             </h2>
             {gist.lastSyncAt && (
               <span className="text-[11px] text-[#787774]">
-                上次{gist.lastSyncDirection === 'push' ? '推送' : '拉取'}：
+                上次{gist.lastSyncDirection === 'push' ? '推送' : gist.lastSyncDirection === 'both' ? '双向同步' : '拉取'}：
                 {new Date(gist.lastSyncAt).toLocaleString()}
               </span>
             )}
@@ -421,14 +458,39 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="flex items-center justify-between rounded-xl bg-[#fbfaf8] dark:bg-[#262624] border border-[#ecebe7] dark:border-[#323230] px-3.5 py-2.5">
+            <div className="space-y-0.5 pr-3">
+              <div className="text-xs font-semibold text-[#1f1f1d] dark:text-white">
+                自动云同步（推荐开启）
+              </div>
+              <div className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
+                在电脑/手机刷题、看视频或记笔记 2.5 秒后自动推送到私有 Gist；打开另一台设备时自动拉取合并。
+              </div>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={gist.autoSync !== false}
+                onChange={(e) => updateGistField({ autoSync: e.target.checked })}
+                className="sr-only peer"
+              />
+              <div className="w-10 h-5.5 bg-[#dcdbd4] dark:bg-[#3a3a37] rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
+            </label>
+          </div>
+
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
               disabled={busyAction !== null}
-              onClick={handleSaveGistConfig}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium border border-[#e5e4df] dark:border-[#343432] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
+              onClick={handleBidirectionalSync}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              仅保存凭据
+              {busyAction === 'gist-both' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              一键双向同步（合并并上传）
             </button>
             <button
               type="button"
@@ -441,7 +503,7 @@ export const SettingsPage: React.FC = () => {
               ) : (
                 <CloudUpload className="w-3.5 h-3.5" />
               )}
-              推送到私有 Gist
+              仅推送到私有 Gist
             </button>
             <button
               type="button"
@@ -454,7 +516,15 @@ export const SettingsPage: React.FC = () => {
               ) : (
                 <CloudDownload className="w-3.5 h-3.5" />
               )}
-              从云端拉取恢复
+              仅从云端拉取恢复
+            </button>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={handleSaveGistConfig}
+              className="px-3.5 py-2 rounded-lg text-xs font-medium border border-[#e5e4df] dark:border-[#343432] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
+            >
+              保存凭据
             </button>
           </div>
           {(gist.token || gist.gistId) && (
