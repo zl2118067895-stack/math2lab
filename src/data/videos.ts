@@ -469,9 +469,14 @@ export const CURATED_VIDEOS: VideoLesson[] = [
 ];
 
 /**
- * Parse user-pasted Bilibili URL or BV ID into { bvid, page, externalUrl }
+ * Parse user-pasted Bilibili URL/BV ID, YouTube URL, or direct MP4 URL
  */
-export function parseVideoInput(raw: string): { bvid?: string; page?: number; externalUrl: string } {
+export function parseVideoInput(raw: string): {
+  bvid?: string;
+  page?: number;
+  youtubeId?: string;
+  externalUrl: string;
+} {
   const trimmed = raw.trim();
   const bvMatch = trimmed.match(/BV[0-9A-Za-z]{10}/);
   const pMatch = trimmed.match(/[?&]p=(\d+)/i);
@@ -482,6 +487,16 @@ export function parseVideoInput(raw: string): { bvid?: string; page?: number; ex
       bvid,
       page,
       externalUrl: `https://www.bilibili.com/video/${bvid}/?p=${page}`,
+    };
+  }
+  const ytMatch = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([0-9A-Za-z_-]{11})/
+  );
+  if (ytMatch) {
+    const youtubeId = ytMatch[1];
+    return {
+      youtubeId,
+      externalUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
     };
   }
   const url = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;

@@ -156,6 +156,7 @@ export interface VideoLesson {
   styleTag: '零基础精讲' | '动画直觉' | '自选课程';
   bvid?: string;
   page?: number;
+  youtubeId?: string;
   externalUrl: string;
   focusTip: string;
   isCustom?: boolean;

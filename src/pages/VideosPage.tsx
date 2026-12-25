@@ -34,7 +34,8 @@ export const VideosPage: React.FC = () => {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSavedHint, setNoteSavedHint] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [sandboxLock, setSandboxLock] = useState(true);
+  const isIosDevice =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   // Add custom video modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -173,6 +174,7 @@ export const VideosPage: React.FC = () => {
       styleTag: '自选课程',
       bvid: parsed.bvid,
       page: parsed.page,
+      youtubeId: parsed.youtubeId,
       externalUrl: parsed.externalUrl,
       focusTip: customTip.trim() || '这是你收藏的自选中文视频课，听完别忘了动手算 2 道对应章节题巩固！',
       isCustom: true,
@@ -197,10 +199,13 @@ export const VideosPage: React.FC = () => {
   const isActiveWatched = activeVideo ? Boolean(progressMap.get(activeVideo.id)?.watched) : false;
 
   const embedSrc = useMemo(() => {
+    if (activeVideo?.youtubeId) {
+      return `https://www.youtube-nocookie.com/embed/${activeVideo.youtubeId}?playsinline=1&rel=0`;
+    }
     if (!activeVideo?.bvid) return '';
     const p = activeVideo.page ?? 1;
     return `https://player.bilibili.com/player.html?isOutside=true&bvid=${activeVideo.bvid}&p=${p}&page=${p}&high_quality=1&danmaku=0&autoplay=0`;
-  }, [activeVideo?.bvid, activeVideo?.page]);
+  }, [activeVideo?.bvid, activeVideo?.page, activeVideo?.youtubeId]);
 
   const isDirectVideoFile = Boolean(
     activeVideo && !activeVideo.bvid && /\.(mp4|webm|ogg)(\?|$)/i.test(activeVideo.externalUrl)
@@ -302,20 +307,24 @@ export const VideosPage: React.FC = () => {
                       断网期间你可以照常使用本站内置的公式遮挡卡片、36 道题库和 6 个动态高数实验！
                     </p>
                   </div>
+                ) : activeVideo.youtubeId ? (
+                  <iframe
+                    key={activeVideo.youtubeId}
+                    src={embedSrc}
+                    title={activeVideo.title}
+                    className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
+                    allowFullScreen
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  />
                 ) : activeVideo.bvid ? (
                   <iframe
-                    key={`${activeVideo.bvid}-${activeVideo.page ?? 1}-${sandboxLock ? 'sb' : 'raw'}`}
+                    key={`${activeVideo.bvid}-${activeVideo.page ?? 1}`}
                     src={embedSrc}
                     title={activeVideo.title}
                     className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
                     scrolling="no"
                     allowFullScreen
                     referrerPolicy="no-referrer"
-                    sandbox={
-                      sandboxLock
-                        ? 'allow-scripts allow-same-origin allow-forms allow-presentation'
-                        : undefined
-                    }
                     allow="autoplay; fullscreen; picture-in-picture"
                   />
                 ) : isDirectVideoFile ? (
@@ -410,35 +419,12 @@ export const VideosPage: React.FC = () => {
                   </a>
                 </div>
 
-                {activeVideo.bvid && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fbfaf8] dark:bg-[#252523] border border-[#f0efe9] dark:border-[#30302e] px-3 py-2 text-[11px] text-[#5c5a54] dark:text-[#b8b7b2]">
-                    <span>
-                      官方外链播放器（若点播放无反应可切右侧兼容模式）：
-                    </span>
-                    <div className="inline-flex rounded-lg p-0.5 bg-[#ecebe7] dark:bg-[#191919]">
-                      <button
-                        type="button"
-                        onClick={() => setSandboxLock(true)}
-                        className={`px-2.5 py-1 rounded-md font-medium transition ${
-                          sandboxLock
-                            ? 'bg-white dark:bg-[#2c2c2a] text-blue-600 dark:text-blue-400 shadow-2xs'
-                            : 'text-[#787774]'
-                        }`}
-                      >
-                        防跳 App 模式
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSandboxLock(false)}
-                        className={`px-2.5 py-1 rounded-md font-medium transition ${
-                          !sandboxLock
-                            ? 'bg-white dark:bg-[#2c2c2a] text-blue-600 dark:text-blue-400 shadow-2xs'
-                            : 'text-[#787774]'
-                        }`}
-                      >
-                        兼容模式
-                      </button>
-                    </div>
+                {activeVideo.bvid && isIosDevice && (
+                  <div className="rounded-xl bg-amber-50/75 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                    <strong>iPhone 观影小技巧（边看边刷题）：</strong>
+                    B站官方限制苹果手机在第三方网页内直接播放视频流。推荐点上方{' '}
+                    <strong>「在 B站 / App 高清打开」</strong> → 在 B站开启 <strong>画中画（小窗悬浮）</strong> →
+                    切回 Math2Lab，即可悬浮播放高清倍速课程的同时做题记笔记！
                   </div>
                 )}
 
@@ -618,18 +604,23 @@ export const VideosPage: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#4a4842] dark:text-[#cfceca]">
-                  B站视频链接 / BV号（如 https://www.bilibili.com/video/BV1.../?p=2）
+                  视频链接（支持 B站链接/BV号、YouTube 链接或 .mp4 直链）
                 </label>
                 <input
                   type="text"
                   value={customUrl}
                   onChange={(e) => setCustomUrl(e.target.value)}
-                  placeholder="粘贴 B站链接或 BV 号，自动识别分 P 并站内嵌入播放"
+                  placeholder="粘贴 B站、YouTube 或 .mp4 链接，自动识别并嵌入播放"
                   className="w-full px-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919]"
                 />
                 {parsedPreview?.bvid && (
                   <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                    ✓ 已识别 B站视频：{parsedPreview.bvid}（第 {parsedPreview.page} 集），支持站内直接嵌入播放！
+                    ✓ 已识别 B站视频：{parsedPreview.bvid}（第 {parsedPreview.page} 集）
+                  </div>
+                )}
+                {parsedPreview?.youtubeId && (
+                  <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                    ✓ 已识别 YouTube 视频（支持 iPhone 站内原生播放）：{parsedPreview.youtubeId}
                   </div>
                 )}
               </div>
