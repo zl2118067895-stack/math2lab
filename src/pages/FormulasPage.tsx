@@ -339,7 +339,7 @@ export const FormulasPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
-                          {item.name}
+                          <MathText text={item.name} />
                         </span>
                         <span className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
                           <MathText text={item.condition} />

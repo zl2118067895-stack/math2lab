@@ -11,6 +11,7 @@ import {
   ChevronRight,
   HelpCircle,
   Lightbulb,
+  PenLine,
   RotateCcw,
   Sparkles,
   Tag,
@@ -26,6 +27,7 @@ import { SEED_QUESTIONS } from '../data/seedQuestions';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
 import { AiAskModal } from '../components/AiAskModal';
+import { ScratchpadDrawer } from '../components/ScratchpadDrawer';
 import { WarmupPracticePanel } from '../components/WarmupPracticePanel';
 import {
   EBBINGHAUS_INTERVALS,
@@ -89,6 +91,7 @@ export const PracticePage: React.FC = () => {
 
   // Mistake note editing map
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
 
   useEffect(() => {
     const t = searchParams.get('tab') as PracticeTab | null;
@@ -224,20 +227,34 @@ export const PracticePage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-          分步刷题与智能错题本
-        </h1>
-        <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-          零基础友好型折叠提示（看考点 → 第一步变形 → 完整解析），错题自动按艾宾浩斯 1/2/4/7/15 天间隔排期复习。
-        </p>
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
+            分步刷题与智能错题本
+          </h1>
+          <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
+            零基础友好型折叠提示（看考点 → 第一步变形 → 完整解析），覆盖小初高热身、高数与线代；错题自动按艾宾浩斯 1/2/4/7/15 天排期复习。
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setScratchpadOpen((v) => !v)}
+          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition shrink-0 ${
+            scratchpadOpen
+              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+              : 'bg-white dark:bg-[#242422] text-[#1f1f1d] dark:text-white border-[#dcdbd5] dark:border-[#363633] hover:bg-[#f7f6f3] dark:hover:bg-[#2d2d2b]'
+          }`}
+        >
+          <PenLine className="w-4 h-4" />
+          {scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}
+        </button>
       </section>
 
       {/* Main Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] pb-3">
         {[
           { id: 'warmup' as const, label: '基础热身（小/初/高）', icon: Sparkles, accent: true },
-          { id: 'practice' as const, label: `高数分步刷题 (${allQuestions.length})`, icon: BookOpenCheck },
+          { id: 'practice' as const, label: `数二分步刷题 (${allQuestions.length})`, icon: BookOpenCheck },
           { id: 'review' as const, label: `今日待复习 (${dueMistakes.length})`, icon: CalendarClock, highlight: dueMistakes.length > 0 },
           { id: 'mistakes' as const, label: `错题本 (${mistakes.filter((m) => !m.resolved).length})`, icon: AlertTriangle },
         ].map((item) => {
@@ -989,6 +1006,26 @@ export const PracticePage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Floating Quick-Open Scratchpad Button (always reachable while scrolling) */}
+      {!scratchpadOpen && (
+        <button
+          type="button"
+          onClick={() => setScratchpadOpen(true)}
+          className="fixed right-4 bottom-20 lg:bottom-6 z-30 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold bg-[#1f1f1d] dark:bg-blue-600 text-white shadow-lg hover:opacity-95 active:scale-95 transition"
+          aria-label="打开随手草稿纸"
+          title="打开随手草稿纸"
+        >
+          <PenLine className="w-4 h-4" />
+          <span>草稿纸</span>
+        </button>
+      )}
+
+      {/* Collapsible Touch/Mouse Scratchpad Canvas */}
+      <ScratchpadDrawer
+        open={scratchpadOpen}
+        onClose={() => setScratchpadOpen(false)}
+      />
 
       {/* AI Step Tutor Modal */}
       <AiAskModal

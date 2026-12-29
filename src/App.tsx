@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Layout } from './components/Layout';
+import { StudyTimerProvider } from './contexts/StudyTimerContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { VideosPage } from './pages/VideosPage';
 import { FormulasPage } from './pages/FormulasPage';
@@ -24,25 +25,27 @@ const LabLoadingFallback: React.FC = () => (
 export const App: React.FC = () => {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="videos" element={<VideosPage />} />
-          <Route path="formulas" element={<FormulasPage />} />
-          <Route path="practice" element={<PracticePage />} />
-          <Route
-            path="visual-lab"
-            element={
-              <Suspense fallback={<LabLoadingFallback />}>
-                <VisualLabPage />
-              </Suspense>
-            }
-          />
-          <Route path="import" element={<ImportCenterPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+      <StudyTimerProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="videos" element={<VideosPage />} />
+            <Route path="formulas" element={<FormulasPage />} />
+            <Route path="practice" element={<PracticePage />} />
+            <Route
+              path="visual-lab"
+              element={
+                <Suspense fallback={<LabLoadingFallback />}>
+                  <VisualLabPage />
+                </Suspense>
+              }
+            />
+            <Route path="import" element={<ImportCenterPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </StudyTimerProvider>
     </BrowserRouter>
   );
 };

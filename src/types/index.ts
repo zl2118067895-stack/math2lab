@@ -1,4 +1,4 @@
-export type ModuleId = 'm0' | 'm1' | 'm2' | 'm3' | 'm4' | 'm5';
+export type ModuleId = 'm0' | 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6';
 
 export type Difficulty = 'foundation' | 'standard' | 'exam';
 
@@ -145,6 +145,14 @@ export interface DailyActivityRecord {
   correctCount: number;
   mistakesReviewed: number;
   flashcardsReviewed: number;
+  pomodorosCompleted?: number;
+}
+
+export interface StudyGoalConfig {
+  examTitle: string;
+  examDate: string; // YYYY-MM-DD
+  dailyTarget: number;
+  pomodoroMinutes: number;
 }
 
 export interface VideoLesson {
@@ -210,5 +218,6 @@ export interface BackupPayload {
     videoProgress?: VideoProgressRecord[];
     customVideos?: CustomVideoRecord[];
     warmupSolvedIds?: string[];
+    studyGoal?: StudyGoalConfig;
   };
 }

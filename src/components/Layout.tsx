@@ -7,14 +7,18 @@ import {
   Compass,
   FolderUp,
   Moon,
+  Pause,
   PenTool,
+  Play,
   PlayCircle,
   RefreshCw,
   Settings,
   Sun,
+  Timer,
   WifiOff,
 } from 'lucide-react';
 import { db, getThemeSetting, saveThemeSetting } from '../db/database';
+import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
 import {
   autoPullOnStartup,
   getGistConfigSync,
@@ -34,6 +38,7 @@ function applyThemeToDom(mode: ThemeMode) {
 
 export const Layout: React.FC = () => {
   const location = useLocation();
+  const { mode: timerMode, secondsLeft, running: timerRunning, toggle: toggleTimer } = useStudyTimer();
   const [theme, setTheme] = useState<ThemeMode>('system');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [syncStatus, setSyncStatus] = useState<SyncStatusState>({ state: 'idle' });
@@ -149,7 +154,7 @@ export const Layout: React.FC = () => {
               Math2Lab
             </div>
             <div className="text-[11px] text-[#787774] dark:text-[#9b9a97] truncate">
-              考研数二 · 零基础高数
+              考研数二 · 高数 + 线代
             </div>
           </div>
         </div>
@@ -194,6 +199,22 @@ export const Layout: React.FC = () => {
         </nav>
 
         <div className="p-3 border-t border-[#eae9e5] dark:border-[#2c2c2a] space-y-2">
+          {timerRunning && (
+            <button
+              type="button"
+              onClick={toggleTimer}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 hover:opacity-90 transition"
+              title="点击暂停或继续番茄钟"
+            >
+              <span className="flex items-center gap-1.5 tabular-nums">
+                <Timer className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {timerMode === 'focus' ? '专注中' : '休息中'} {formatTimerClock(secondsLeft)}
+                </span>
+              </span>
+              <Pause className="w-3 h-3 shrink-0" />
+            </button>
+          )}
           {isOffline && (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs">
               <WifiOff className="w-3.5 h-3.5 shrink-0" />
@@ -269,6 +290,18 @@ export const Layout: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-1">
+              {timerRunning && (
+                <button
+                  type="button"
+                  onClick={toggleTimer}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold tabular-nums bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 mr-0.5"
+                  aria-label="暂停番茄钟"
+                >
+                  <Timer className="w-3 h-3" />
+                  <span>{formatTimerClock(secondsLeft)}</span>
+                  {timerRunning ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                </button>
+              )}
               {hasGistCreds && !isOffline && (
                 <button
                   type="button"

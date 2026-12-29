@@ -21,6 +21,7 @@ import { SEED_QUESTIONS } from '../data/seedQuestions';
 import { WARMUP_QUESTIONS } from '../data/warmupQuestions';
 import { MathText } from '../components/MathText';
 import { Heatmap } from '../components/Heatmap';
+import { StudyFocusWidget } from '../components/StudyFocusWidget';
 import { getTodayDateKey, isDueForReview } from '../utils/ebbinghaus';
 import type { ModuleId } from '../types';
 
@@ -71,6 +72,7 @@ export const DashboardPage: React.FC = () => {
       m3: { percent: 0, topicDone: 0, totalTopics: 0, accuracy: null, attemptedCount: 0 },
       m4: { percent: 0, topicDone: 0, totalTopics: 0, accuracy: null, attemptedCount: 0 },
       m5: { percent: 0, topicDone: 0, totalTopics: 0, accuracy: null, attemptedCount: 0 },
+      m6: { percent: 0, topicDone: 0, totalTopics: 0, accuracy: null, attemptedCount: 0 },
     };
 
     for (const mod of SYLLABUS_MODULES) {
@@ -119,6 +121,7 @@ export const DashboardPage: React.FC = () => {
     return {
       todayAnswered: today?.questionsAnswered ?? 0,
       todayReviewed: (today?.mistakesReviewed ?? 0) + (today?.flashcardsReviewed ?? 0),
+      todayPomodoros: today?.pomodorosCompleted ?? 0,
       dueMistakes,
       activeMistakes,
       flashcardsCount: flashcardsList.length,
@@ -137,15 +140,21 @@ export const DashboardPage: React.FC = () => {
       <section className="space-y-2">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#f7f6f3] dark:bg-[#252523] border border-[#e9e8e4] dark:border-[#323230] text-[#5c5a54] dark:text-[#b8b7b2]">
           <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-          <span>考研数学二（高等数学）专属 · 已严格剔除级数 / 空间几何 / 三重与线面积分</span>
+          <span>考研数学二（高数 + 线代）专属 · 已严格剔除级数 / 空间几何 / 三重与线面积分</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
           知识图谱与闯关路径
         </h1>
         <p className="text-sm text-[#787774] dark:text-[#9b9a97] max-w-2xl">
-          从 Module 0 前置急救包出发，按前置依赖循序渐进。内置 {SEED_QUESTIONS.length + customQuestionsCount} 道数二精选题，支持离线刷题与艾宾浩斯防遗忘复习。
+          从 Module 0 前置急救包出发，完整覆盖高数（Module 1~5）与线性代数（Module 6）。内置 {SEED_QUESTIONS.length + customQuestionsCount} 道数二精选题，支持离线刷题与艾宾浩斯防遗忘复习。
         </p>
       </section>
+
+      {/* Exam Countdown + Daily Goal + Pomodoro Clock */}
+      <StudyFocusWidget
+        todayActions={todayStats.todayAnswered + todayStats.todayReviewed}
+        todayPomodoros={todayStats.todayPomodoros}
+      />
 
       {/* Today KPI Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -240,7 +249,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-[#1f1f1d] dark:text-white">
-              Module 0 ~ 5 前置依赖闯关路线
+              Module 0 ~ 6 前置依赖闯关路线（高数 + 线代）
             </h2>
             <p className="text-xs text-[#787774] dark:text-[#9b9a97]">
               前置模块掌握度低于 60% 时会自动高亮依赖提醒，避免“跳级学不懂”

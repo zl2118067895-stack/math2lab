@@ -7,7 +7,7 @@ import {
   setSetting,
   setSettingSync,
 } from './database';
-import type { BackupPayload, CustomQuestionRecord, GistConfig } from '../types';
+import type { BackupPayload, CustomQuestionRecord, GistConfig, StudyGoalConfig } from '../types';
 
 const GIST_FILENAME = 'math2lab-sync-data.json';
 
@@ -79,6 +79,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     videoProgress,
     customVideos,
     warmupSolvedIds,
+    studyGoal,
   ] = await Promise.all([
     db.topicProgress.toArray(),
     db.attempts.toArray(),
@@ -90,6 +91,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     db.videoProgress.toArray(),
     db.customVideos.toArray(),
     getSetting<string[]>('warmupSolvedIds', []),
+    getSetting<StudyGoalConfig | undefined>('studyGoal', undefined),
   ]);
 
   return {
@@ -107,6 +109,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
       videoProgress,
       customVideos,
       warmupSolvedIds,
+      studyGoal,
     },
   };
 }
@@ -252,6 +255,7 @@ export async function restoreBackupPayload(
               correctCount: Math.max(cur.correctCount, incoming.correctCount),
               mistakesReviewed: Math.max(cur.mistakesReviewed, incoming.mistakesReviewed),
               flashcardsReviewed: Math.max(cur.flashcardsReviewed, incoming.flashcardsReviewed),
+              pomodorosCompleted: Math.max(cur.pomodorosCompleted ?? 0, incoming.pomodorosCompleted ?? 0),
             };
           });
           if (toPut.length) await db.dailyActivity.bulkPut(toPut);
@@ -282,6 +286,10 @@ export async function restoreBackupPayload(
           Array.from(new Set([...existingWarmup, ...data.warmupSolvedIds]))
         );
       }
+    }
+
+    if (data.studyGoal) {
+      await setSetting<StudyGoalConfig>('studyGoal', data.studyGoal);
     }
   } finally {
     isApplyingRemoteRestore = false;
@@ -543,7 +551,7 @@ export async function getGistConfig(): Promise<GistConfig> {
 }
 
 // Custom Question Bank Schema Validation
-const VALID_MODULES = new Set(['m0', 'm1', 'm2', 'm3', 'm4', 'm5']);
+const VALID_MODULES = new Set(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6']);
 const VALID_DIFFICULTIES = new Set(['foundation', 'standard', 'exam']);
 
 export function parseAndValidateQuestionImport(raw: unknown): CustomQuestionRecord[] {

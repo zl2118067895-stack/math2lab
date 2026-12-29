@@ -112,6 +112,7 @@ export const VideosPage: React.FC = () => {
       m3: { watched: 0, total: 0 },
       m4: { watched: 0, total: 0 },
       m5: { watched: 0, total: 0 },
+      m6: { watched: 0, total: 0 },
     };
     for (const v of allVideos) {
       byModule[v.moduleId].total++;
@@ -224,7 +225,7 @@ export const VideosPage: React.FC = () => {
             中文视频小课
           </h1>
           <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-            精选宋浩老师零基础精讲 + 3Blue1Brown 官方双语直觉动画，按 Module 0~5 拆成小节，也可随时添加你跟学的 B站网课。
+            精选宋浩老师高数/线代零基础精讲 + 3Blue1Brown 官方双语直觉动画，按 Module 0~6 拆成小节，也可随时添加你跟学的 B站网课。
           </p>
         </div>
 

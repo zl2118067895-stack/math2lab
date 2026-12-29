@@ -12,6 +12,7 @@ import type {
   MistakeTag,
   ModuleId,
   SettingRecord,
+  StudyGoalConfig,
   ThemeMode,
   TopicProgressRecord,
   VideoProgressRecord,
@@ -72,6 +73,7 @@ export async function recordDailyDelta(delta: {
   correctCount?: number;
   mistakesReviewed?: number;
   flashcardsReviewed?: number;
+  pomodorosCompleted?: number;
 }): Promise<void> {
   const date = getTodayDateKey();
   const existing = await db.dailyActivity.get(date);
@@ -82,6 +84,7 @@ export async function recordDailyDelta(delta: {
       correctCount: existing.correctCount + (delta.correctCount ?? 0),
       mistakesReviewed: existing.mistakesReviewed + (delta.mistakesReviewed ?? 0),
       flashcardsReviewed: existing.flashcardsReviewed + (delta.flashcardsReviewed ?? 0),
+      pomodorosCompleted: (existing.pomodorosCompleted ?? 0) + (delta.pomodorosCompleted ?? 0),
     });
   } else {
     await db.dailyActivity.put({
@@ -90,6 +93,7 @@ export async function recordDailyDelta(delta: {
       correctCount: delta.correctCount ?? 0,
       mistakesReviewed: delta.mistakesReviewed ?? 0,
       flashcardsReviewed: delta.flashcardsReviewed ?? 0,
+      pomodorosCompleted: delta.pomodorosCompleted ?? 0,
     });
   }
   notifyLocalChange();
@@ -341,9 +345,66 @@ export async function setSetting<T>(key: string, value: T): Promise<void> {
   } catch {
     // localStorage already saved synchronously
   }
-  if (key === 'warmupSolvedIds') {
+  if (key === 'warmupSolvedIds' || key === 'studyGoal') {
     notifyLocalChange();
   }
+}
+
+function getDefaultExamDate(): string {
+  const now = new Date();
+  let year = now.getFullYear();
+  // 考研初试通常在每年 12 月倒数第二个周六
+  const probe = new Date(year, 11, 18);
+  if (probe.getTime() <= now.getTime()) {
+    year += 1;
+  }
+  const dec31 = new Date(year, 11, 31);
+  const lastSatDay = 31 - ((dec31.getDay() + 1) % 7);
+  const examDay = lastSatDay - 7;
+  return `${year}-12-${String(examDay).padStart(2, '0')}`;
+}
+
+export const DEFAULT_STUDY_GOAL: StudyGoalConfig = {
+  examTitle: '考研数学二初试',
+  examDate: getDefaultExamDate(),
+  dailyTarget: 10,
+  pomodoroMinutes: 25,
+};
+
+export function getStudyGoalSync(): StudyGoalConfig {
+  const saved = getSettingSync<Partial<StudyGoalConfig>>('studyGoal', {});
+  return {
+    examTitle: saved.examTitle?.trim() || DEFAULT_STUDY_GOAL.examTitle,
+    examDate: saved.examDate || DEFAULT_STUDY_GOAL.examDate,
+    dailyTarget:
+      typeof saved.dailyTarget === 'number' && saved.dailyTarget >= 1
+        ? saved.dailyTarget
+        : DEFAULT_STUDY_GOAL.dailyTarget,
+    pomodoroMinutes:
+      typeof saved.pomodoroMinutes === 'number' && saved.pomodoroMinutes >= 5
+        ? saved.pomodoroMinutes
+        : DEFAULT_STUDY_GOAL.pomodoroMinutes,
+  };
+}
+
+export async function getStudyGoal(): Promise<StudyGoalConfig> {
+  const saved = await getSetting<Partial<StudyGoalConfig>>('studyGoal', {});
+  return {
+    examTitle: saved.examTitle?.trim() || DEFAULT_STUDY_GOAL.examTitle,
+    examDate: saved.examDate || DEFAULT_STUDY_GOAL.examDate,
+    dailyTarget:
+      typeof saved.dailyTarget === 'number' && saved.dailyTarget >= 1
+        ? saved.dailyTarget
+        : DEFAULT_STUDY_GOAL.dailyTarget,
+    pomodoroMinutes:
+      typeof saved.pomodoroMinutes === 'number' && saved.pomodoroMinutes >= 5
+        ? saved.pomodoroMinutes
+        : DEFAULT_STUDY_GOAL.pomodoroMinutes,
+  };
+}
+
+export async function saveStudyGoal(goal: StudyGoalConfig): Promise<void> {
+  await setSetting('studyGoal', goal);
 }
 
 export const DEFAULT_GIST_CONFIG: GistConfig = {

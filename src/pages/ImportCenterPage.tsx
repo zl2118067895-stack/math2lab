@@ -24,7 +24,7 @@ import type { CustomNoteRecord, CustomQuestionRecord, ModuleId } from '../types'
 
 const SAMPLE_QUESTION_TEMPLATE = {
   schemaVersion: 1,
-  description: 'Math2Lab 考研数学二自定义题库标准 JSON 模板（moduleId 仅支持 m0 ~ m5）',
+  description: 'Math2Lab 考研数学二自定义题库标准 JSON 模板（moduleId 支持 m0 ~ m6，含高数与线代）',
   questions: [
     {
       id: 'custom-demo-001',
@@ -528,7 +528,7 @@ export const ImportCenterPage: React.FC = () => {
                 拖拽或上传标准 <code className="px-1 rounded bg-[#ecebe7] dark:bg-[#2e2e2c]">.json</code> 题库文件
               </div>
               <p className="text-xs text-[#787774] dark:text-[#9b9a97]">
-                系统会自动校验数二章节范围（仅允许 m0~m5），批量扩充至本地刷题库
+                系统会自动校验数二章节范围（支持 m0~m6，含高数与线性代数），批量扩充至本地刷题库
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
