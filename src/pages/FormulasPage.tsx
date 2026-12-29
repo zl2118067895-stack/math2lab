@@ -40,7 +40,11 @@ export const FormulasPage: React.FC = () => {
     const t = searchParams.get('tab') as FormulaTab | null;
     if (t && ['all', 'compare', 'flashcards'].includes(t)) setTab(t);
     const m = searchParams.get('module') as ModuleId | null;
-    if (m && MODULE_MAP[m]) setModuleFilter(m);
+    if (m && MODULE_MAP[m]) {
+      setModuleFilter(m);
+    } else if (!m) {
+      setModuleFilter('all');
+    }
   }, [searchParams]);
 
   const flashcards = useLiveQuery(() => db.flashcards.toArray(), [], []);
@@ -106,9 +110,23 @@ export const FormulasPage: React.FC = () => {
 
   const handleRateCard = async (rating: 'again' | 'fuzzy' | 'easy') => {
     if (!activeCard) return;
+    const wasDue = activeCard.due;
     await rateFlashcard(activeCard.formula.id, rating);
     setRevealed(false);
-    setCardIndex((prev) => (prev + 1) % Math.max(1, orderedFlashcards.length));
+    // Due cards move to the end after rating, so the next due card shifts into the same slot
+    if (!wasDue) {
+      setCardIndex((prev) => (prev + 1) % Math.max(1, orderedFlashcards.length));
+    }
+  };
+
+  const handleSelectModule = (next: ModuleId | 'all') => {
+    setModuleFilter(next);
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next === 'all') p.delete('module');
+      else p.set('module', next);
+      return p;
+    });
   };
 
   const switchTab = (next: FormulaTab) => {
@@ -165,7 +183,7 @@ export const FormulasPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setModuleFilter('all')}
+              onClick={() => handleSelectModule('all')}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
                 moduleFilter === 'all'
                   ? 'bg-blue-600 text-white'
@@ -178,7 +196,7 @@ export const FormulasPage: React.FC = () => {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setModuleFilter(m.id)}
+                onClick={() => handleSelectModule(m.id)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
                   moduleFilter === m.id
                     ? 'bg-blue-600 text-white'
@@ -301,7 +319,21 @@ export const FormulasPage: React.FC = () => {
       {/* TAB 2: Confusable Comparison Cards */}
       {tab === 'compare' && (
         <div className="space-y-5">
-          {filteredComparisons.map((card) => (
+          {filteredComparisons.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] py-10 px-4 text-center space-y-3">
+              <div className="text-sm text-[#787774] dark:text-[#9b9a97]">
+                当前章节暂无单独易混对比卡片，可查看全站 {COMPARISON_CARDS.length} 组高频易混对比。
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectModule('all')}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90 transition"
+              >
+                查看全部 {COMPARISON_CARDS.length} 组易混对比
+              </button>
+            </div>
+          ) : (
+            filteredComparisons.map((card) => (
             <article
               key={card.id}
               className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] overflow-hidden"
@@ -367,7 +399,8 @@ export const FormulasPage: React.FC = () => {
                 </div>
               </div>
             </article>
-          ))}
+          ))
+          )}
         </div>
       )}
 

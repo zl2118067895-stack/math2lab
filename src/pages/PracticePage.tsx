@@ -99,8 +99,15 @@ export const PracticePage: React.FC = () => {
     if (t && ['warmup', 'practice', 'review', 'mistakes'].includes(t)) setTab(t);
     const m = searchParams.get('module') as ModuleId | null;
     if (m && MODULE_MAP[m]) {
-      setModuleFilter(m);
+      if (m !== moduleFilter) {
+        setModuleFilter(m);
+        setCurrentIdx(0);
+        resetQuestionUi();
+      }
+    } else if (!m && moduleFilter !== 'all') {
+      setModuleFilter('all');
       setCurrentIdx(0);
+      resetQuestionUi();
     }
   }, [searchParams]);
 
@@ -206,6 +213,17 @@ export const PracticePage: React.FC = () => {
     await updateMistakeMeta(activeQuestion.id, { tags: next });
   };
 
+  const handleSelectModule = (next: ModuleId | 'all') => {
+    setModuleFilter(next);
+    goQuestion(0);
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next === 'all') p.delete('module');
+      else p.set('module', next);
+      return p;
+    });
+  };
+
   const switchTab = (next: PracticeTab) => {
     setTab(next);
     setSearchParams((prev) => {
@@ -298,10 +316,7 @@ export const PracticePage: React.FC = () => {
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setModuleFilter('all');
-                  goQuestion(0);
-                }}
+                onClick={() => handleSelectModule('all')}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
                   moduleFilter === 'all'
                     ? 'bg-blue-600 text-white'
@@ -314,10 +329,7 @@ export const PracticePage: React.FC = () => {
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => {
-                    setModuleFilter(m.id);
-                    goQuestion(0);
-                  }}
+                  onClick={() => handleSelectModule(m.id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
                     moduleFilter === m.id
                       ? 'bg-blue-600 text-white'

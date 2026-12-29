@@ -9,6 +9,11 @@ export async function getAiConfig(): Promise<AiConfig> {
   return getSetting<AiConfig>('aiConfig', DEFAULT_AI_CONFIG);
 }
 
+function buildChatEndpoint(baseUrl: string): string {
+  const clean = baseUrl.trim().replace(/\/+$/, '');
+  return clean.endsWith('/chat/completions') ? clean : `${clean}/chat/completions`;
+}
+
 export async function askAiAboutStep(params: {
   question: Question;
   stepLabel: string;
@@ -24,10 +29,10 @@ export async function askAiAboutStep(params: {
     throw new Error('AI_INCOMPLETE');
   }
 
-  const endpoint = `${cfg.baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
+  const endpoint = buildChatEndpoint(cfg.baseUrl);
 
   const systemPrompt = [
-    '你是一位极有耐心、擅长辅导“考研数学二（高等数学）零基础学生”的数学助教。',
+    '你是一位极有耐心、擅长辅导“考研数学二（高等数学 + 线性代数）零基础学生”的数学助教。',
     '要求：',
     '1. 严格紧扣考研数学二大纲，不要引入数一/数三超纲概念（如无穷级数、空间解析几何、三重积分、曲线曲面积分）。',
     '2. 解释要通俗、分步、不跳步，重点讲清楚“为什么要做这一步变形”以及“用到了哪个前置公式”。',
@@ -85,7 +90,7 @@ export async function testAiConnection(cfg: AiConfig): Promise<string> {
   if (!cfg.baseUrl.trim() || !cfg.apiKey.trim() || !cfg.model.trim()) {
     throw new Error('请完整填写 Base URL、API Key 与 Model Name');
   }
-  const endpoint = `${cfg.baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
+  const endpoint = buildChatEndpoint(cfg.baseUrl);
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: {

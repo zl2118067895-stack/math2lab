@@ -196,7 +196,7 @@ export const ImportCenterPage: React.FC = () => {
     const now = new Date().toISOString();
     setEditingNote({
       id: `note-${Date.now()}`,
-      title: '未命名高数笔记',
+      title: '未命名数二笔记',
       moduleId: defaultModule,
       content: '## 核心公式\n\n$$\\lim_{x\\to 0}\\frac{\\sin x}{x} = 1$$\n\n- 写下你的理解与易错点...',
       tags: ['手写笔记'],
