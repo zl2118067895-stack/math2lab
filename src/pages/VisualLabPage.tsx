@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useTransition } from 'react';
 import type { Data, Layout, Shape } from 'plotly.js';
 import {
   Activity,
@@ -37,6 +37,15 @@ function factorial(n: number): number {
 
 export const VisualLabPage: React.FC = () => {
   const [activeExp, setActiveExp] = useState<ExperimentId>('derivative');
+  const [visualExp, setVisualExp] = useState<ExperimentId>('derivative');
+  const [, startTransition] = useTransition();
+
+  const handleSelectExp = (id: ExperimentId) => {
+    setVisualExp(id);
+    startTransition(() => {
+      setActiveExp(id);
+    });
+  };
 
   // 1. Derivative state
   const [derivFn, setDerivFn] = useState<'x2' | 'cubic' | 'sin' | 'exp'>('x2');
@@ -71,6 +80,7 @@ export const VisualLabPage: React.FC = () => {
 
   // ==================== EXP 1: DERIVATIVE ====================
   const derivativeModel = useMemo(() => {
+    if (activeExp !== 'derivative') return null;
     const defs = {
       x2: { label: 'f(x) = x^2', f: (x: number) => x * x, df: (x: number) => 2 * x, range: [-3, 3] as [number, number] },
       cubic: { label: 'f(x) = \\frac{1}{3}x^3 - x', f: (x: number) => (x * x * x) / 3 - x, df: (x: number) => x * x - 1, range: [-3, 3] as [number, number] },
@@ -107,10 +117,11 @@ export const VisualLabPage: React.FC = () => {
       yaxis: { range: [yMin, yMax], title: { text: 'y' } },
     };
     return { cur, safeDx, y0, secantSlope, trueSlope, data, layout };
-  }, [derivFn, x0, dx]);
+  }, [activeExp, derivFn, x0, dx]);
 
   // ==================== EXP 2: RIEMANN SUM ====================
   const riemannModel = useMemo(() => {
+    if (activeExp !== 'riemann') return null;
     const defs = {
       x2: { label: 'f(x) = x^2', a: 0, b: 2, f: (x: number) => x * x, exact: 8 / 3 },
       sin: { label: 'f(x) = \\sin x + 1.2', a: 0, b: Math.PI, f: (x: number) => Math.sin(x) + 1.2, exact: 2 + 1.2 * Math.PI },
@@ -166,10 +177,11 @@ export const VisualLabPage: React.FC = () => {
     };
 
     return { cur, sum, error: Math.abs(sum - cur.exact), data, layout };
-  }, [riemFn, riemN, riemMethod]);
+  }, [activeExp, riemFn, riemN, riemMethod]);
 
   // ==================== EXP 3: TAYLOR APPROXIMATION ====================
   const taylorModel = useMemo(() => {
+    if (activeExp !== 'taylor') return null;
     const evalTaylor = (fn: typeof taylorFn, x: number, order: number) => {
       let s = 0;
       if (fn === 'exp') {
@@ -250,10 +262,11 @@ export const VisualLabPage: React.FC = () => {
     };
 
     return { meta, latex: buildLatex(taylorFn, taylorN), maxErr, data, layout };
-  }, [taylorFn, taylorN]);
+  }, [activeExp, taylorFn, taylorN]);
 
   // ==================== EXP 4: EXTREMA & INFLECTION (3 LINKED PLOTS) ====================
   const extremaModel = useMemo(() => {
+    if (activeExp !== 'extrema') return null;
     const defs = {
       cubic: {
         label: 'f(x) = x^3 - 3x',
@@ -325,10 +338,11 @@ export const VisualLabPage: React.FC = () => {
     };
 
     return { cur, p0, p1, p2, data, layout };
-  }, [extFn, probeX]);
+  }, [activeExp, extFn, probeX]);
 
   // ==================== EXP 5: ELEMENTARY FUNCTION TRANSFORM & INVERSE ====================
   const transformModel = useMemo(() => {
+    if (activeExp !== 'transform') return null;
     const defs = {
       sin: { label: '\\sin x', f: Math.sin, dom: [-5, 5] as [number, number], invDom: [-Math.PI / 2, Math.PI / 2] as [number, number] },
       quad: { label: 'x^2', f: (x: number) => x * x, dom: [-4, 4] as [number, number], invDom: [0, 3] as [number, number] },
@@ -373,10 +387,11 @@ export const VisualLabPage: React.FC = () => {
     };
 
     return { cur, data, layout };
-  }, [baseFn, ampA, freqW, shiftPhi, shiftK, showInverse]);
+  }, [activeExp, baseFn, ampA, freqW, shiftPhi, shiftK, showInverse]);
 
   // ==================== EXP 6: 3D SURFACE, PARTIAL DERIVATIVES & DOUBLE INTEGRAL ====================
   const surfaceModel = useMemo(() => {
+    if (activeExp !== 'surface3d') return null;
     const defs = {
       saddle: {
         label: 'z = x^2 - y^2\\text{（马鞍面）}',
@@ -475,7 +490,29 @@ export const VisualLabPage: React.FC = () => {
 
     const exactVol = surfFn === 'paraboloid' ? 128 / 3 : cur.exactInt;
     return { cur, z0, dzdx, dzdy, exactVol, data, layout };
-  }, [surfFn, sliceX, sliceY]);
+  }, [activeExp, surfFn, sliceX, sliceY]);
+
+  const activePlot = useMemo(() => {
+    if (activeExp === 'derivative' && derivativeModel) {
+      return { data: derivativeModel.data, layout: derivativeModel.layout, height: 380 };
+    }
+    if (activeExp === 'riemann' && riemannModel) {
+      return { data: riemannModel.data, layout: riemannModel.layout, height: 380 };
+    }
+    if (activeExp === 'taylor' && taylorModel) {
+      return { data: taylorModel.data, layout: taylorModel.layout, height: 380 };
+    }
+    if (activeExp === 'extrema' && extremaModel) {
+      return { data: extremaModel.data, layout: extremaModel.layout, height: 500 };
+    }
+    if (activeExp === 'transform' && transformModel) {
+      return { data: transformModel.data, layout: transformModel.layout, height: 400 };
+    }
+    if (activeExp === 'surface3d' && surfaceModel) {
+      return { data: surfaceModel.data, layout: surfaceModel.layout, height: 440 };
+    }
+    return null;
+  }, [activeExp, derivativeModel, riemannModel, taylorModel, extremaModel, transformModel, surfaceModel]);
 
   return (
     <div className="space-y-5">
@@ -493,13 +530,13 @@ export const VisualLabPage: React.FC = () => {
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         {EXPERIMENTS.map((exp) => {
           const Icon = exp.icon;
-          const active = activeExp === exp.id;
+          const active = visualExp === exp.id;
           return (
             <button
               key={exp.id}
               type="button"
-              onClick={() => setActiveExp(exp.id)}
-              className={`ios-press shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition ${
+              onClick={() => handleSelectExp(exp.id)}
+              className={`ios-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-colors duration-100 ${
                 active
                   ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white shadow-xs'
                   : 'bg-white dark:bg-[#1c1c1e] text-[#3a3a3c] dark:text-[#d1d1d6]'
@@ -512,10 +549,11 @@ export const VisualLabPage: React.FC = () => {
         })}
       </div>
 
+      {/* Unified Experiment Card — reuses persistent Plotly instance across all 2D experiments (zero purge lag!) */}
+      <div className="ios-card p-4 sm:p-6 space-y-5">
       {/* ================= 1. DERIVATIVE & TANGENT ================= */}
-      <div key={activeExp} className="ios-panel-in">
-      {activeExp === 'derivative' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'derivative' && derivativeModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -606,20 +644,12 @@ export const VisualLabPage: React.FC = () => {
               </div>
             </div>
           </div>
-
-          <PlotlyChart data={derivativeModel.data} layout={derivativeModel.layout} height={380} />
-
-          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
-            <MathText
-              text={`当前函数 $${derivativeModel.cur.label}$。导数的几何本质就是割线斜率的极限：$f'(x_0) = \\lim_{\\Delta x\\to 0}\\frac{f(x_0+\\Delta x)-f(x_0)}{\\Delta x}$。试着把 $\\Delta x$ 拉到 $\\pm 0.04$ 附近，看误差迅速趋近于 $0$！`}
-            />
-          </div>
         </div>
       )}
 
       {/* ================= 2. RIEMANN SUM ================= */}
-      {activeExp === 'riemann' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'riemann' && riemannModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -718,14 +748,12 @@ export const VisualLabPage: React.FC = () => {
               </div>
             </div>
           </div>
-
-          <PlotlyChart data={riemannModel.data} layout={riemannModel.layout} height={380} />
         </div>
       )}
 
       {/* ================= 3. TAYLOR EXPANSION ================= */}
-      {activeExp === 'taylor' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'taylor' && taylorModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -782,18 +810,12 @@ export const VisualLabPage: React.FC = () => {
               <FormulaBlock latex={taylorModel.latex} displayMode />
             </div>
           </div>
-
-          <PlotlyChart data={taylorModel.data} layout={taylorModel.layout} height={380} />
-
-          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
-            <MathText text="注意观察：$\ln(1+x)$ 的泰勒多项式只在 $(-1,1]$ 内贴合原函数，超出 $x>1$ 后会迅速发散——这就是为什么高数泰勒求极限总是在 $x\to 0$ 的局部邻域内进行！" />
-          </div>
         </div>
       )}
 
       {/* ================= 4. EXTREMA & INFLECTION ================= */}
-      {activeExp === 'extrema' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'extrema' && extremaModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -876,14 +898,12 @@ export const VisualLabPage: React.FC = () => {
               </div>
             </div>
           </div>
-
-          <PlotlyChart data={extremaModel.data} layout={extremaModel.layout} height={500} />
         </div>
       )}
 
       {/* ================= 5. ELEMENTARY TRANSFORMS & INVERSE ================= */}
-      {activeExp === 'transform' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'transform' && transformModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -976,14 +996,12 @@ export const VisualLabPage: React.FC = () => {
               重置参数
             </button>
           </div>
-
-          <PlotlyChart data={transformModel.data} layout={transformModel.layout} height={400} />
         </div>
       )}
 
       {/* ================= 6. 3D SURFACE, PARTIAL DERIVATIVES & DOUBLE INTEGRAL ================= */}
-      {activeExp === 'surface3d' && (
-        <div className="ios-card p-4 sm:p-6 space-y-5">
+      {activeExp === 'surface3d' && surfaceModel && (
+        <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -1055,8 +1073,31 @@ export const VisualLabPage: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
 
-          <PlotlyChart data={surfaceModel.data} layout={surfaceModel.layout} height={440} />
+      {/* Persistent Plot Canvas (reuses 2D Plotly engine across all 5 2D experiments!) */}
+      {activePlot && (
+        <PlotlyChart
+          key={activeExp === 'surface3d' ? 'plot-3d' : 'plot-2d'}
+          data={activePlot.data}
+          layout={activePlot.layout}
+          height={activePlot.height}
+        />
+      )}
+
+      {/* Contextual Learning Notes */}
+      {activeExp === 'derivative' && derivativeModel && (
+        <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
+          <MathText
+            text={`当前函数 $${derivativeModel.cur.label}$。导数的几何本质就是割线斜率的极限：$f'(x_0) = \\lim_{\\Delta x\\to 0}\\frac{f(x_0+\\Delta x)-f(x_0)}{\\Delta x}$。试着把 $\\Delta x$ 拉到 $\\pm 0.04$ 附近，看误差迅速趋近于 $0$！`}
+          />
+        </div>
+      )}
+
+      {activeExp === 'taylor' && (
+        <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
+          <MathText text="注意观察：$\ln(1+x)$ 的泰勒多项式只在 $(-1,1]$ 内贴合原函数，超出 $x>1$ 后会迅速发散——这就是为什么高数泰勒求极限总是在 $x\to 0$ 的局部邻域内进行！" />
         </div>
       )}
       </div>

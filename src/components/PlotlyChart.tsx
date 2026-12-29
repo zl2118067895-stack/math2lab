@@ -113,19 +113,29 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = ({
       modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d', 'toImage'],
     };
 
-    Plotly.react(el, data, mergedLayout, config);
+    const rafId = requestAnimationFrame(() => {
+      if (containerRef.current) {
+        Plotly.react(containerRef.current, data, mergedLayout, config);
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [data, layout, height, isDark]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let resizeRaf = 0;
     const ro = new ResizeObserver(() => {
-      if (el.offsetWidth > 0) {
-        Plotly.Plots.resize(el);
-      }
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        if (el.offsetWidth > 0) {
+          Plotly.Plots.resize(el);
+        }
+      });
     });
     ro.observe(el);
     return () => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       ro.disconnect();
       Plotly.purge(el);
     };

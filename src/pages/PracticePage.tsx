@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -63,6 +63,8 @@ export const PracticePage: React.FC = () => {
 
   const [tab, setTab] = useState<PracticeTab>(initialTab);
   const [moduleFilter, setModuleFilter] = useState<ModuleId | 'all'>(initialModule);
+  const [visualModule, setVisualModule] = useState<ModuleId | 'all'>(initialModule);
+  const [, startTransition] = useTransition();
   const [mistakeModuleFilter, setMistakeModuleFilter] = useState<ModuleId | 'all'>('all');
   const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
   const [tagFilter, setTagFilter] = useState<MistakeTag | 'all'>('all');
@@ -99,15 +101,19 @@ export const PracticePage: React.FC = () => {
     if (t && ['warmup', 'practice', 'review', 'mistakes'].includes(t)) setTab(t);
     const m = searchParams.get('module') as ModuleId | null;
     if (m && MODULE_MAP[m]) {
+      setVisualModule(m);
       if (m !== moduleFilter) {
         setModuleFilter(m);
         setCurrentIdx(0);
         resetQuestionUi();
       }
-    } else if (!m && moduleFilter !== 'all') {
-      setModuleFilter('all');
-      setCurrentIdx(0);
-      resetQuestionUi();
+    } else if (!m) {
+      setVisualModule('all');
+      if (moduleFilter !== 'all') {
+        setModuleFilter('all');
+        setCurrentIdx(0);
+        resetQuestionUi();
+      }
     }
   }, [searchParams]);
 
@@ -224,23 +230,32 @@ export const PracticePage: React.FC = () => {
   };
 
   const handleSelectModule = (next: ModuleId | 'all') => {
-    setModuleFilter(next);
-    goQuestion(0);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      if (next === 'all') p.delete('module');
-      else p.set('module', next);
-      return p;
+    setVisualModule(next);
+    startTransition(() => {
+      setModuleFilter(next);
+      goQuestion(0);
+      setSearchParams(
+        (prev) => {
+          const p = new URLSearchParams(prev);
+          if (next === 'all') p.delete('module');
+          else p.set('module', next);
+          return p;
+        },
+        { replace: true }
+      );
     });
   };
 
   const switchTab = (next: PracticeTab) => {
     setTab(next);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      p.set('tab', next);
-      return p;
-    });
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('tab', next);
+        return p;
+      },
+      { replace: true }
+    );
   };
 
   const openAiStep = (q: Question, stepLabel: string, stepContent: string) => {
@@ -306,8 +321,8 @@ export const PracticePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectModule('all')}
-                className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                  moduleFilter === 'all'
+                className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                  visualModule === 'all'
                     ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                     : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                 }`}
@@ -319,8 +334,8 @@ export const PracticePage: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => handleSelectModule(m.id)}
-                  className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                    moduleFilter === m.id
+                  className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                    visualModule === m.id
                       ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                       : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                   }`}

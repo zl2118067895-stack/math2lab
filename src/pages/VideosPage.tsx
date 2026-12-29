@@ -129,11 +129,14 @@ export const VideosPage: React.FC = () => {
   const handleSelectModule = (m: ModuleId | 'all') => {
     setModuleFilter(m);
     setSelectedVideoId(null);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      p.set('module', m);
-      return p;
-    });
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('module', m);
+        return p;
+      },
+      { replace: true }
+    );
   };
 
   const handleSaveNote = async () => {

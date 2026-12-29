@@ -397,11 +397,9 @@ export const Layout: React.FC = () => {
           </div>
         </header>
 
-        {/* Page Outlet with smooth iOS transition */}
+        {/* Page Outlet with ultra-crisp non-blocking render */}
         <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-12">
-          <div key={location.pathname} className="ios-page">
-            <Outlet />
-          </div>
+          <Outlet />
         </main>
       </div>
 

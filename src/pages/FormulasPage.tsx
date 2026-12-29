@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -29,6 +29,8 @@ export const FormulasPage: React.FC = () => {
 
   const [tab, setTab] = useState<FormulaTab>(initialTab);
   const [moduleFilter, setModuleFilter] = useState<ModuleId | 'all'>(initialModule);
+  const [visualModule, setVisualModule] = useState<ModuleId | 'all'>(initialModule);
+  const [, startTransition] = useTransition();
   const [search, setSearch] = useState('');
   const [onlyHighFreq, setOnlyHighFreq] = useState(false);
 
@@ -43,8 +45,10 @@ export const FormulasPage: React.FC = () => {
     const m = searchParams.get('module') as ModuleId | null;
     if (m && MODULE_MAP[m]) {
       setModuleFilter(m);
+      setVisualModule(m);
     } else if (!m) {
       setModuleFilter('all');
+      setVisualModule('all');
     }
   }, [searchParams]);
 
@@ -132,22 +136,31 @@ export const FormulasPage: React.FC = () => {
   };
 
   const handleSelectModule = (next: ModuleId | 'all') => {
-    setModuleFilter(next);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      if (next === 'all') p.delete('module');
-      else p.set('module', next);
-      return p;
+    setVisualModule(next);
+    startTransition(() => {
+      setModuleFilter(next);
+      setSearchParams(
+        (prev) => {
+          const p = new URLSearchParams(prev);
+          if (next === 'all') p.delete('module');
+          else p.set('module', next);
+          return p;
+        },
+        { replace: true }
+      );
     });
   };
 
   const switchTab = (next: FormulaTab) => {
     setTab(next);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      p.set('tab', next);
-      return p;
-    });
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('tab', next);
+        return p;
+      },
+      { replace: true }
+    );
   };
 
   return (
@@ -181,8 +194,8 @@ export const FormulasPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSelectModule('all')}
-              className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                moduleFilter === 'all'
+              className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                visualModule === 'all'
                   ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                   : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
               }`}
@@ -194,8 +207,8 @@ export const FormulasPage: React.FC = () => {
                 key={m.id}
                 type="button"
                 onClick={() => handleSelectModule(m.id)}
-                className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                  moduleFilter === m.id
+                className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                  visualModule === m.id
                     ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                     : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                 }`}
@@ -239,14 +252,14 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 1: Formula List */}
       {tab === 'all' && (
-        <div key={`all-${moduleFilter}-${onlyHighFreq}`} className="ios-panel-in grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="ios-panel-in grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredFormulas.map((f) => {
             const saved = flashcardIdSet.has(f.id);
             const op = f.operator ?? '=';
             return (
               <div
                 key={f.id}
-                className="ios-card p-4 flex flex-col justify-between gap-3"
+                className="ios-card ios-cv-card p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -318,7 +331,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 2: Confusable Comparison Cards */}
       {tab === 'compare' && (
-        <div key={`cmp-${moduleFilter}`} className="ios-panel-in space-y-5">
+        <div className="ios-panel-in space-y-5">
           {filteredComparisons.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] py-10 px-4 text-center space-y-3">
               <div className="text-sm text-[#787774] dark:text-[#9b9a97]">
@@ -336,7 +349,7 @@ export const FormulasPage: React.FC = () => {
             filteredComparisons.map((card) => (
               <article
                 key={card.id}
-                className="ios-card overflow-hidden"
+                className="ios-card ios-cv-tall overflow-hidden"
               >
                 <div className="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">

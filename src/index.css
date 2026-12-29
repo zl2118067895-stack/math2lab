@@ -43,7 +43,7 @@
   .ios-card {
     background-color: #ffffff;
     border-radius: 20px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.025);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.045);
     border: 0.5px solid rgba(0, 0, 0, 0.05);
   }
 
@@ -54,23 +54,23 @@
   }
 
   .ios-glass {
-    background-color: rgba(242, 242, 247, 0.78);
-    -webkit-backdrop-filter: saturate(180%) blur(22px);
-    backdrop-filter: saturate(180%) blur(22px);
+    background-color: rgba(242, 242, 247, 0.86);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
   }
 
   .dark .ios-glass {
-    background-color: rgba(22, 22, 24, 0.8);
+    background-color: rgba(22, 22, 24, 0.86);
   }
 
   .ios-sheet-glass {
-    background-color: rgba(255, 255, 255, 0.92);
-    -webkit-backdrop-filter: saturate(180%) blur(24px);
-    backdrop-filter: saturate(180%) blur(24px);
+    background-color: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: saturate(160%) blur(16px);
+    backdrop-filter: saturate(160%) blur(16px);
   }
 
   .dark .ios-sheet-glass {
-    background-color: rgba(28, 28, 30, 0.94);
+    background-color: rgba(28, 28, 30, 0.95);
   }
 
   .ios-segment {
@@ -134,41 +134,50 @@
   .ios-btn:active {
     transform: scale(0.92);
   }
+
+  /* Browser-native viewport virtualization for long KaTeX card lists */
+  .ios-cv-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 210px;
+  }
+
+  .ios-cv-tall {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 440px;
+  }
 }
 
-/* Smooth iOS view & micro-interaction animations */
+/* Smooth GPU-only iOS view & micro-interaction animations */
 @keyframes iosFadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes iosPanelIn {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.992);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes iosReveal {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.96);
-    filter: blur(4px);
+    transform: translate3d(0, 4px, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -217,15 +226,15 @@
 }
 
 .ios-page {
-  animation: iosFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: iosFadeUp 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ios-panel-in {
-  animation: iosPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: iosPanelIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ios-reveal {
-  animation: iosReveal 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: iosReveal 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ios-pop {
