@@ -24,6 +24,8 @@ import {
 import { SEED_QUESTIONS } from '../data/seedQuestions';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
+import { IosSegmentedControl } from '../components/IosSegmentedControl';
+import { showIosToast, triggerHaptic } from '../components/IosToast';
 import { AiAskModal } from '../components/AiAskModal';
 import { ScratchpadDrawer } from '../components/ScratchpadDrawer';
 import { WarmupPracticePanel } from '../components/WarmupPracticePanel';
@@ -182,6 +184,10 @@ export const PracticePage: React.FC = () => {
     const isCorrect = selectedOption === activeQuestion.answer;
     setSubmittedResult(isCorrect ? 'correct' : 'wrong');
     if (!isCorrect) setSolutionOpen(true);
+    showIosToast(
+      isCorrect ? '回答正确！已计入今日进度' : '已加入错题本，1 天后提醒复习',
+      isCorrect ? 'success' : 'error'
+    );
     await recordQuestionAttempt({
       questionId: activeQuestion.id,
       moduleId: activeQuestion.moduleId,
@@ -194,6 +200,10 @@ export const PracticePage: React.FC = () => {
     if (!activeQuestion) return;
     setSubmittedResult(isCorrect ? 'correct' : 'wrong');
     setSolutionOpen(true);
+    showIosToast(
+      isCorrect ? '太棒了！已记录掌握本题' : '已收入错题本，1 天后复习',
+      isCorrect ? 'success' : 'error'
+    );
     await recordQuestionAttempt({
       questionId: activeQuestion.id,
       moduleId: activeQuestion.moduleId,
@@ -204,11 +214,13 @@ export const PracticePage: React.FC = () => {
 
   const handleToggleQuickWrongTag = async (tag: MistakeTag) => {
     if (!activeQuestion) return;
-    const next = selectedWrongTags.includes(tag)
-      ? selectedWrongTags.filter((t) => t !== tag)
-      : [...selectedWrongTags, tag];
+    const adding = !selectedWrongTags.includes(tag);
+    const next = adding
+      ? [...selectedWrongTags, tag]
+      : selectedWrongTags.filter((t) => t !== tag);
     setSelectedWrongTags(next);
     await updateMistakeMeta(activeQuestion.id, { tags: next });
+    showIosToast(adding ? `已标记错因：${tag}` : `已取消标签：${tag}`, 'info');
   };
 
   const handleSelectModule = (next: ModuleId | 'all') => {
@@ -267,42 +279,18 @@ export const PracticePage: React.FC = () => {
         </button>
       </section>
 
-      {/* Native iOS Segmented Control */}
-      <div className="ios-segment w-full grid grid-cols-4">
-        {[
-          { id: 'warmup' as const, label: '基础热身', badge: 0 },
-          { id: 'practice' as const, label: `刷题`, badge: 0 },
-          { id: 'review' as const, label: '待复习', badge: dueMistakes.length, danger: true },
-          { id: 'mistakes' as const, label: '错题本', badge: mistakes.filter((m) => !m.resolved).length },
-        ].map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => switchTab(item.id)}
-              className={`ios-segment-item py-2 px-1.5 text-[12px] sm:text-[13px] font-medium flex items-center justify-center gap-1 whitespace-nowrap ${
-                active
-                  ? 'ios-segment-active'
-                  : 'text-[#636366] dark:text-[#aeaeb2]'
-              }`}
-            >
-              <span>{item.label}</span>
-              {item.badge > 0 && (
-                <span
-                  className={`text-[10px] min-w-[16px] px-1 rounded-full font-semibold ${
-                    item.danger
-                      ? 'bg-[#ff3b30] text-white'
-                      : 'bg-black/[0.08] dark:bg-white/[0.14] text-[#636366] dark:text-[#d1d1d6]'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Native Sliding iOS Segmented Control */}
+      <IosSegmentedControl
+        className="w-full"
+        value={tab}
+        onChange={switchTab}
+        options={[
+          { value: 'warmup', label: '基础热身' },
+          { value: 'practice', label: '刷题' },
+          { value: 'review', label: '待复习', badge: dueMistakes.length, badgeDanger: true },
+          { value: 'mistakes', label: '错题本', badge: mistakes.filter((m) => !m.resolved).length },
+        ]}
+      />
 
       {/* ================= TAB 0: K-12 FOUNDATION WARMUP ================= */}
       {tab === 'warmup' && (
@@ -421,7 +409,7 @@ export const PracticePage: React.FC = () => {
               </div>
 
               {/* Question Card */}
-              <div className="ios-card p-5 sm:p-6 space-y-5">
+              <div key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#4a4842] dark:text-[#d4d3ce]">
@@ -480,12 +468,15 @@ export const PracticePage: React.FC = () => {
                             key={opt.label}
                             type="button"
                             disabled={submittedResult !== null}
-                            onClick={() => setSelectedOption(opt.label)}
-                            className={`ios-press text-left px-4 py-3.5 rounded-2xl border transition flex items-start gap-3 ${
+                            onClick={() => {
+                              triggerHaptic(6);
+                              setSelectedOption(opt.label);
+                            }}
+                            className={`ios-btn text-left px-4 py-3.5 rounded-2xl border transition flex items-start gap-3 ${
                               isRightOpt
-                                ? 'border-[#34c759] bg-[#34c759]/10'
+                                ? 'ios-pop border-[#34c759] bg-[#34c759]/10'
                                 : isWrongSelected
-                                  ? 'border-[#ff3b30] bg-[#ff3b30]/10'
+                                  ? 'ios-shake border-[#ff3b30] bg-[#ff3b30]/10'
                                   : isSelected
                                     ? 'border-[#007aff] dark:border-[#0a84ff] bg-[#007aff]/[0.08]'
                                     : 'border-black/[0.06] dark:border-white/[0.09] bg-[#f9f9fb] dark:bg-[#2c2c2e]/60 hover:bg-black/[0.03] dark:hover:bg-white/[0.08]'
@@ -632,7 +623,7 @@ export const PracticePage: React.FC = () => {
                       <span className="text-xs text-[#9b9a97]">{hint1Open ? '收起' : '点击展开'}</span>
                     </button>
                     {hint1Open && (
-                      <div className="px-4 py-3 text-sm bg-white dark:bg-[#1e1e1c] flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div className="ios-reveal px-4 py-3 text-sm bg-white dark:bg-[#1e1e1c] flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                         <MathText text={activeQuestion.hints[0]} className="leading-relaxed" />
                         <button
                           type="button"
@@ -662,7 +653,7 @@ export const PracticePage: React.FC = () => {
                       <span className="text-xs text-[#9b9a97]">{hint2Open ? '收起' : '点击展开'}</span>
                     </button>
                     {hint2Open && (
-                      <div className="px-4 py-3 text-sm bg-white dark:bg-[#1e1e1c] flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div className="ios-reveal px-4 py-3 text-sm bg-white dark:bg-[#1e1e1c] flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                         <MathText text={activeQuestion.hints[1]} className="leading-relaxed" />
                         <button
                           type="button"
@@ -692,7 +683,7 @@ export const PracticePage: React.FC = () => {
                       <span className="text-xs text-[#9b9a97]">{solutionOpen ? '收起' : '点击展开'}</span>
                     </button>
                     {solutionOpen && (
-                      <div className="px-4 py-4 bg-white dark:bg-[#1e1e1c] space-y-3">
+                      <div className="ios-reveal px-4 py-4 bg-white dark:bg-[#1e1e1c] space-y-3">
                         <div className="text-sm font-semibold px-3 py-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 border border-emerald-100 dark:border-emerald-900/50">
                           标准答案：<MathText text={activeQuestion.answer} />
                         </div>
@@ -879,8 +870,9 @@ export const PracticePage: React.FC = () => {
                     setReviewShowHints(false);
                     setReviewShowSol(false);
                     setReviewIdx(0);
+                    showIosToast('已重置为 1 天后再次复习', 'timer');
                   }}
-                  className="py-2.5 px-4 rounded-xl text-sm font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 transition inline-flex items-center justify-center gap-1.5"
+                  className="ios-btn py-2.5 px-4 rounded-2xl text-sm font-semibold bg-[#ff3b30]/10 text-[#ff3b30] dark:text-[#ff453a] transition inline-flex items-center justify-center gap-1.5"
                 >
                   <RotateCcw className="w-4 h-4" />
                   还是没完全掌握（重置为 1 天后）
@@ -892,8 +884,9 @@ export const PracticePage: React.FC = () => {
                     setReviewShowHints(false);
                     setReviewShowSol(false);
                     setReviewIdx(0);
+                    showIosToast('复习过关！已进入下一记忆间隔', 'success');
                   }}
-                  className="py-2.5 px-4 rounded-xl text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition inline-flex items-center justify-center gap-1.5"
+                  className="ios-btn py-2.5 px-4 rounded-2xl text-sm font-semibold bg-[#34c759] text-white transition inline-flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   独立做出来了（进入下一复习间隔）
@@ -1026,8 +1019,11 @@ export const PracticePage: React.FC = () => {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => updateMistakeMeta(m.questionId, { resolved: !m.resolved })}
-                          className="text-xs px-2.5 py-1 rounded-lg border border-[#e5e4df] dark:border-[#343432] hover:bg-[#f7f6f3] dark:hover:bg-[#2a2a28]"
+                          onClick={async () => {
+                            await updateMistakeMeta(m.questionId, { resolved: !m.resolved });
+                            showIosToast(m.resolved ? '已重新加入复习队列' : '太棒了！已消灭这道错题', m.resolved ? 'info' : 'success');
+                          }}
+                          className="ios-btn text-xs px-3 py-1.5 rounded-full bg-[#f2f2f7] dark:bg-[#2c2c2e] font-medium"
                         >
                           {m.resolved ? '重新加入复习' : '标记已掌握'}
                         </button>

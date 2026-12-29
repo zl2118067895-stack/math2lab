@@ -513,6 +513,7 @@ export const VisualLabPage: React.FC = () => {
       </div>
 
       {/* ================= 1. DERIVATIVE & TANGENT ================= */}
+      <div key={activeExp} className="ios-panel-in">
       {activeExp === 'derivative' && (
         <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1058,6 +1059,7 @@ export const VisualLabPage: React.FC = () => {
           <PlotlyChart data={surfaceModel.data} layout={surfaceModel.layout} height={440} />
         </div>
       )}
+      </div>
     </div>
   );
 };

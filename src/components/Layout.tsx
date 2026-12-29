@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { db, getThemeSetting, saveThemeSetting } from '../db/database';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
+import { IosToastHost, showIosToast } from './IosToast';
 import {
   autoPullOnStartup,
   getGistConfigSync,
@@ -111,10 +112,12 @@ export const Layout: React.FC = () => {
 
   const handleQuickSync = async () => {
     if (syncStatus.state === 'syncing') return;
+    showIosToast('正在双向同步云端进度…', 'info');
     try {
       await smartBidirectionalSync();
+      showIosToast('云端双向同步完成', 'success');
     } catch {
-      // Reflected via subscribeSyncStatus
+      showIosToast('云同步失败，请稍后重试', 'error');
     }
   };
 
@@ -124,6 +127,7 @@ export const Layout: React.FC = () => {
     setTheme(next);
     applyThemeToDom(next);
     await saveThemeSetting(next);
+    showIosToast(next === 'dark' ? '已切换为深色模式' : '已切换为浅色模式', 'info');
   };
 
   const navItems = [
@@ -150,6 +154,8 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-[#f2f2f7] dark:bg-black text-[#1c1c1e] dark:text-[#f5f5f7]">
+      {/* Global iPhone Dynamic-Island-style Feedback Pill */}
+      <IosToastHost />
       {/* Desktop Apple / iPadOS Frosted Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-[#ebebef]/85 dark:bg-[#141416] border-r border-black/[0.06] dark:border-white/[0.08] select-none">
         <div className="px-5 pt-6 pb-4 flex items-center gap-3">

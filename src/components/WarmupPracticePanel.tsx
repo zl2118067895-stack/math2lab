@@ -29,6 +29,8 @@ import {
   setSetting,
 } from '../db/database';
 import { MathText } from './MathText';
+import { IosSegmentedControl } from './IosSegmentedControl';
+import { showIosToast } from './IosToast';
 
 const STAGES: WarmupStage[] = ['elementary', 'middle', 'high'];
 
@@ -129,6 +131,10 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
     if (picked !== null) return;
     setPicked(label);
     const isCorrect = label === activeQuestion.answer;
+    showIosToast(
+      isCorrect ? '答对了！基础手感 +1' : '选错啦，看看下方不跳步详解',
+      isCorrect ? 'success' : 'error'
+    );
 
     await recordDailyDelta({
       questionsAnswered: 1,
@@ -200,30 +206,26 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
         })}
       </div>
 
-      {/* iOS Mode Segmented Control */}
+      {/* Sliding iOS Mode Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="ios-segment">
-          <button
-            type="button"
-            onClick={() => handleModeChange('curated')}
-            className={`ios-segment-item inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-              mode === 'curated' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5 text-[#ff9500]" />
-            精选闯关 ({stageQuestions.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => handleModeChange('infinite')}
-            className={`ios-segment-item inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
-              mode === 'infinite' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-            }`}
-          >
-            <Shuffle className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff]" />
-            无限随机
-          </button>
-        </div>
+        <IosSegmentedControl
+          size="sm"
+          className="w-60"
+          value={mode}
+          onChange={handleModeChange}
+          options={[
+            {
+              value: 'curated',
+              label: `精选闯关 (${stageQuestions.length})`,
+              icon: <Trophy className="w-3.5 h-3.5 text-[#ff9500] shrink-0" />,
+            },
+            {
+              value: 'infinite',
+              label: '无限随机',
+              icon: <Shuffle className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff] shrink-0" />,
+            },
+          ]}
+        />
 
         {mode === 'infinite' ? (
           <div className="flex items-center gap-3 text-xs">
@@ -288,7 +290,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
       )}
 
       {/* Main Question Card */}
-      <div className="ios-card p-5 sm:p-6 space-y-5">
+      <div key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -340,11 +342,11 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
                 type="button"
                 disabled={picked !== null}
                 onClick={() => handleSelectOption(opt.label)}
-                className={`ios-press text-left px-4 py-3.5 rounded-2xl border transition flex items-center gap-3 ${
+                className={`ios-btn text-left px-4 py-3.5 rounded-2xl border transition flex items-center gap-3 ${
                   isCorrectOpt
-                    ? 'border-[#34c759] bg-[#34c759]/10'
+                    ? 'ios-pop border-[#34c759] bg-[#34c759]/10'
                     : isWrongPicked
-                      ? 'border-[#ff3b30] bg-[#ff3b30]/10'
+                      ? 'ios-shake border-[#ff3b30] bg-[#ff3b30]/10'
                       : 'border-black/[0.06] dark:border-white/[0.09] hover:border-[#007aff]/50 bg-[#f9f9fb] dark:bg-[#2c2c2e]/60 cursor-pointer'
                 }`}
               >

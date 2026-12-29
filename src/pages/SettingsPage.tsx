@@ -40,6 +40,8 @@ import {
 import { getAiConfig, getAiConfigSync, testAiConnection } from '../services/aiTutor';
 import { getTodayDateKey } from '../utils/ebbinghaus';
 import { MathText } from '../components/MathText';
+import { IosSegmentedControl } from '../components/IosSegmentedControl';
+import { showIosToast } from '../components/IosToast';
 import type { AiConfig, GistConfig, ThemeMode } from '../types';
 
 const AI_PRESETS = [
@@ -122,6 +124,8 @@ export const SettingsPage: React.FC = () => {
       (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', isDark);
     await saveThemeSetting(mode);
+    const names: Record<ThemeMode, string> = { light: '浅色模式', dark: '深色模式', system: '跟随系统外观' };
+    showIosToast(`已切换为${names[mode]}`, 'info');
   };
 
   const handleExportBackup = async () => {
@@ -266,33 +270,20 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 1. Appearance (iOS Segmented Control) */}
+      {/* 1. Appearance (Sliding iOS Segmented Control) */}
       <section className="space-y-2">
         <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">外观</h2>
         <div className="ios-card p-3.5">
-          <div className="ios-segment w-full grid grid-cols-3">
-            {[
-              { id: 'light' as const, label: '浅色', icon: Sun },
-              { id: 'dark' as const, label: '深色', icon: Moon },
-              { id: 'system' as const, label: '跟随系统', icon: Monitor },
-            ].map((opt) => {
-              const Icon = opt.icon;
-              const active = theme === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleThemeChange(opt.id)}
-                  className={`ios-segment-item flex items-center justify-center gap-1.5 py-2 text-[13px] font-medium ${
-                    active ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <IosSegmentedControl
+            className="w-full"
+            value={theme}
+            onChange={handleThemeChange}
+            options={[
+              { value: 'light', label: '浅色', icon: <Sun className="w-3.5 h-3.5 shrink-0" /> },
+              { value: 'dark', label: '深色', icon: <Moon className="w-3.5 h-3.5 shrink-0" /> },
+              { value: 'system', label: '跟随系统', icon: <Monitor className="w-3.5 h-3.5 shrink-0" /> },
+            ]}
+          />
         </div>
       </section>
 
@@ -328,26 +319,19 @@ export const SettingsPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-[#8e8e93]">
               <span>拉取模式</span>
-              <div className="ios-segment">
-                <button
-                  type="button"
-                  onClick={() => setSyncMode('merge')}
-                  className={`ios-segment-item px-2.5 py-1 text-xs font-medium ${
-                    syncMode === 'merge' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-                  }`}
-                >
-                  智能合并
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSyncMode('replace')}
-                  className={`ios-segment-item px-2.5 py-1 text-xs font-medium ${
-                    syncMode === 'replace' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-                  }`}
-                >
-                  完全覆盖
-                </button>
-              </div>
+              <IosSegmentedControl
+                size="sm"
+                className="w-36"
+                value={syncMode}
+                onChange={(m) => {
+                  setSyncMode(m);
+                  showIosToast(m === 'merge' ? '已切至智能合并模式' : '已切至完全覆盖模式', 'info');
+                }}
+                options={[
+                  { value: 'merge', label: '智能合并' },
+                  { value: 'replace', label: '完全覆盖' },
+                ]}
+              />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -448,6 +432,7 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => {
                     navigator.clipboard.writeText(gist.gistId);
                     setCopiedId(true);
+                    showIosToast('已复制 Gist ID', 'success');
                     setTimeout(() => setCopiedId(false), 1500);
                   }}
                   className="px-3 py-2 rounded-lg border border-[#e5e4df] dark:border-[#343432] text-xs inline-flex items-center gap-1"
@@ -472,7 +457,11 @@ export const SettingsPage: React.FC = () => {
               <input
                 type="checkbox"
                 checked={gist.autoSync !== false}
-                onChange={(e) => updateGistField({ autoSync: e.target.checked })}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  updateGistField({ autoSync: checked });
+                  showIosToast(checked ? '已开启自动云同步' : '已关闭自动云同步', 'info');
+                }}
                 className="sr-only peer"
               />
               <div className="w-10 h-5.5 bg-[#d1d1d6] dark:bg-[#3a3a3c] rounded-full peer peer-checked:bg-[#34c759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />

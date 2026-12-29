@@ -19,6 +19,7 @@ import { db, notifyLocalChange, saveVideoNote, toggleVideoWatched } from '../db/
 import { CURATED_VIDEOS, parseVideoInput } from '../data/videos';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
+import { showIosToast } from '../components/IosToast';
 import type { CustomVideoRecord, ModuleId, VideoLesson } from '../types';
 
 export const VideosPage: React.FC = () => {
@@ -139,6 +140,7 @@ export const VideosPage: React.FC = () => {
     if (!activeVideo) return;
     await saveVideoNote(activeVideo.id, activeVideo.moduleId, noteDraft);
     setNoteSavedHint(true);
+    showIosToast('视频学习笔记已保存', 'success');
     setTimeout(() => setNoteSavedHint(false), 1800);
   };
 
@@ -405,11 +407,14 @@ export const VideosPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => toggleVideoWatched(activeVideo.id, activeVideo.moduleId)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium transition ${
+                    onClick={async () => {
+                      const next = await toggleVideoWatched(activeVideo.id, activeVideo.moduleId);
+                      showIosToast(next ? '已标记本节看完' : '已取消已看标记', next ? 'success' : 'info');
+                    }}
+                    className={`ios-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition ${
                       isActiveWatched
-                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                        : 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90'
+                        ? 'bg-[#34c759] text-white'
+                        : 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -419,7 +424,7 @@ export const VideosPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleGoNext}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium border border-[#e5e4df] dark:border-[#343432] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
+                    className="ios-btn inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1c1c1e] dark:text-white"
                   >
                     下一小节
                     <ChevronRight className="w-3.5 h-3.5" />

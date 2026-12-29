@@ -20,6 +20,8 @@ import {
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MarkdownMathView } from '../components/MarkdownMathView';
 import { MathText } from '../components/MathText';
+import { IosSegmentedControl } from '../components/IosSegmentedControl';
+import { showIosToast } from '../components/IosToast';
 import type { CustomNoteRecord, CustomQuestionRecord, ModuleId } from '../types';
 
 const SAMPLE_QUESTION_TEMPLATE = {
@@ -213,6 +215,7 @@ export const ImportCenterPage: React.FC = () => {
     setSelectedNoteId(updated.id);
     setEditingNote(null);
     setFeedback({ type: 'ok', msg: '笔记已保存到本地 IndexedDB。' });
+    showIosToast('笔记已保存', 'success');
   };
 
   const deleteNote = async (id: string) => {
@@ -220,6 +223,7 @@ export const ImportCenterPage: React.FC = () => {
     notifyLocalChange();
     if (selectedNoteId === id) setSelectedNoteId(null);
     if (editingNote?.id === id) setEditingNote(null);
+    showIosToast('笔记已删除', 'info');
   };
 
   return (
@@ -234,39 +238,27 @@ export const ImportCenterPage: React.FC = () => {
         </p>
       </section>
 
-      {/* Native iOS Segmented Control */}
-      <div className="ios-segment w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('notes');
-            setFeedback(null);
-          }}
-          className={`ios-segment-item inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[13px] font-medium ${
-            activeTab === 'notes'
-              ? 'ios-segment-active'
-              : 'text-[#636366] dark:text-[#aeaeb2]'
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          笔记库 ({customNotes.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('questions');
-            setFeedback(null);
-          }}
-          className={`ios-segment-item inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[13px] font-medium ${
-            activeTab === 'questions'
-              ? 'ios-segment-active'
-              : 'text-[#636366] dark:text-[#aeaeb2]'
-          }`}
-        >
-          <FileCode2 className="w-3.5 h-3.5" />
-          JSON 题库 ({customQuestions.length})
-        </button>
-      </div>
+      {/* Native Sliding iOS Segmented Control */}
+      <IosSegmentedControl
+        className="w-full sm:max-w-sm"
+        value={activeTab}
+        onChange={(next) => {
+          setActiveTab(next);
+          setFeedback(null);
+        }}
+        options={[
+          {
+            value: 'notes',
+            label: `笔记库 (${customNotes.length})`,
+            icon: <FileText className="w-3.5 h-3.5 shrink-0" />,
+          },
+          {
+            value: 'questions',
+            label: `JSON 题库 (${customQuestions.length})`,
+            icon: <FileCode2 className="w-3.5 h-3.5 shrink-0" />,
+          },
+        ]}
+      />
 
       {feedback && (
         <div

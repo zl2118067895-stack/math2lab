@@ -20,6 +20,7 @@ import { WARMUP_QUESTIONS } from '../data/warmupQuestions';
 import { MathText } from '../components/MathText';
 import { Heatmap } from '../components/Heatmap';
 import { StudyFocusWidget } from '../components/StudyFocusWidget';
+import { showIosToast } from '../components/IosToast';
 import { getTodayDateKey, isDueForReview } from '../utils/ebbinghaus';
 import type { ModuleId } from '../types';
 
@@ -312,7 +313,7 @@ export const DashboardPage: React.FC = () => {
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 sm:px-5 pb-4 pt-1 bg-[#f9f9fb] dark:bg-[#151517] space-y-3.5">
+                  <div className="ios-reveal px-4 sm:px-5 pb-4 pt-1 bg-[#f9f9fb] dark:bg-[#151517] space-y-3.5">
                     {unmet.length > 0 && mod.prereqWarning && (
                       <div className="rounded-2xl bg-[#ff9500]/10 dark:bg-[#ff9f0a]/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#9c5100] dark:text-[#ffb340]">
                         <span className="flex items-center gap-1.5">
@@ -377,10 +378,18 @@ export const DashboardPage: React.FC = () => {
                                   <button
                                     key={opt.level}
                                     type="button"
-                                    onClick={() => setTopicProgress(topic.id, mod.id, opt.level)}
-                                    className={`ios-press px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                                    onClick={async () => {
+                                      await setTopicProgress(topic.id, mod.id, opt.level);
+                                      showIosToast(
+                                        opt.level >= 2
+                                          ? `已标记为「${opt.label}」`
+                                          : `已更新为「${opt.label}」`,
+                                        opt.level >= 2 ? 'success' : 'info'
+                                      );
+                                    }}
+                                    className={`ios-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
                                       conf === opt.level
-                                        ? opt.activeStyle
+                                        ? `${opt.activeStyle} ios-pop`
                                         : 'text-[#8e8e93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                                     }`}
                                   >

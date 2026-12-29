@@ -113,17 +113,30 @@
   /* Tactile iPhone spring press feedback */
   .ios-press {
     transition:
-      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
       background-color 180ms ease,
+      box-shadow 180ms ease,
       opacity 180ms ease;
   }
 
   .ios-press:active {
-    transform: scale(0.97);
+    transform: scale(0.95);
+  }
+
+  .ios-btn {
+    transition:
+      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 180ms ease,
+      box-shadow 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .ios-btn:active {
+    transform: scale(0.92);
   }
 }
 
-/* Smooth iOS view push/fade entrance */
+/* Smooth iOS view & micro-interaction animations */
 @keyframes iosFadeUp {
   from {
     opacity: 0;
@@ -135,8 +148,96 @@
   }
 }
 
+@keyframes iosPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes iosPop {
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes iosShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-6px);
+  }
+  36% {
+    transform: translateX(6px);
+  }
+  54% {
+    transform: translateX(-4px);
+  }
+  72% {
+    transform: translateX(4px);
+  }
+  88% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes iosToastDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .ios-page {
   animation: iosFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-panel-in {
+  animation: iosPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-reveal {
+  animation: iosReveal 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-pop {
+  animation: iosPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ios-shake {
+  animation: iosShake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.ios-toast-in {
+  animation: iosToastDrop 300ms cubic-bezier(0.22, 1.28, 0.36, 1);
 }
 
 /* Hide scrollbars cleanly on horizontal iOS chip rails */

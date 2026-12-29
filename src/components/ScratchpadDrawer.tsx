@@ -9,6 +9,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import { showIosToast, triggerHaptic } from './IosToast';
 
 interface ScratchpadDrawerProps {
   open: boolean;
@@ -198,6 +199,7 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
 
   const handleUndo = () => {
     if (strokesRef.current.length === 0) return;
+    triggerHaptic(8);
     strokesRef.current = strokesRef.current.slice(0, -1);
     setStrokeCount(strokesRef.current.length);
     redrawAll();
@@ -208,6 +210,7 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
     activeStrokeRef.current = null;
     setStrokeCount(0);
     redrawAll();
+    showIosToast('草稿纸已清空', 'info');
   };
 
   return (

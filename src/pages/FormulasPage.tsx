@@ -15,6 +15,8 @@ import { db, notifyLocalChange, rateFlashcard, toggleFlashcard } from '../db/dat
 import { COMPARISON_CARDS, FORMULAS } from '../data/formulas';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { FormulaBlock, MathText } from '../components/MathText';
+import { IosSegmentedControl } from '../components/IosSegmentedControl';
+import { showIosToast, triggerHaptic } from '../components/IosToast';
 import { formatRelativeDue, isDueForReview } from '../utils/ebbinghaus';
 import type { ModuleId } from '../types';
 
@@ -33,6 +35,7 @@ export const FormulasPage: React.FC = () => {
   // Occlusion Flashcard state
   const [cardIndex, setCardIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [poppedFormulaId, setPoppedFormulaId] = useState<string | null>(null);
 
   useEffect(() => {
     const t = searchParams.get('tab') as FormulaTab | null;
@@ -104,6 +107,14 @@ export const FormulasPage: React.FC = () => {
     notifyLocalChange();
     setCardIndex(0);
     setRevealed(false);
+    showIosToast('已导入 12 条数二必背公式卡', 'sparkle');
+  };
+
+  const handleToggleCard = async (formulaId: string, moduleId: ModuleId) => {
+    const added = await toggleFlashcard(formulaId, moduleId);
+    setPoppedFormulaId(formulaId);
+    setTimeout(() => setPoppedFormulaId((cur) => (cur === formulaId ? null : cur)), 380);
+    showIosToast(added ? '已加入记忆卡' : '已移出记忆卡', added ? 'bookmark' : 'info');
   };
 
   const handleRateCard = async (rating: 'again' | 'fuzzy' | 'easy') => {
@@ -111,6 +122,9 @@ export const FormulasPage: React.FC = () => {
     const wasDue = activeCard.due;
     await rateFlashcard(activeCard.formula.id, rating);
     setRevealed(false);
+    if (rating === 'easy') showIosToast('记住了，已延长复习间隔', 'success');
+    else if (rating === 'fuzzy') showIosToast('已标记模糊，明天再测', 'timer');
+    else showIosToast('已重置，稍后继续巩固', 'info');
     // Due cards move to the end after rating, so the next due card shifts into the same slot
     if (!wasDue) {
       setCardIndex((prev) => (prev + 1) % Math.max(1, orderedFlashcards.length));
@@ -148,30 +162,17 @@ export const FormulasPage: React.FC = () => {
         </p>
       </section>
 
-      {/* Native iOS Segmented Control */}
-      <div className="ios-segment w-full sm:w-auto grid grid-cols-3 sm:inline-flex">
-        {[
-          { id: 'all' as const, label: `速查 (${FORMULAS.length})` },
-          { id: 'compare' as const, label: `易混对比 (${COMPARISON_CARDS.length})` },
-          { id: 'flashcards' as const, label: `记忆卡 (${flashcards.length})` },
-        ].map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => switchTab(item.id)}
-              className={`ios-segment-item px-3.5 py-2 text-[13px] font-medium text-center whitespace-nowrap ${
-                active
-                  ? 'ios-segment-active'
-                  : 'text-[#636366] dark:text-[#aeaeb2]'
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Native Sliding iOS Segmented Control */}
+      <IosSegmentedControl
+        className="w-full sm:max-w-md"
+        value={tab}
+        onChange={switchTab}
+        options={[
+          { value: 'all', label: `速查 (${FORMULAS.length})` },
+          { value: 'compare', label: `易混对比 (${COMPARISON_CARDS.length})` },
+          { value: 'flashcards', label: `记忆卡 (${flashcards.length})` },
+        ]}
+      />
 
       {/* Module Filter Rail (for all & compare tabs) */}
       {tab !== 'flashcards' && (
@@ -218,8 +219,12 @@ export const FormulasPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setOnlyHighFreq((v) => !v)}
-                className={`ios-press px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
+                onClick={() => {
+                  const next = !onlyHighFreq;
+                  setOnlyHighFreq(next);
+                  showIosToast(next ? '已筛选数二必背公式' : '已显示全部公式', 'info');
+                }}
+                className={`ios-btn px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
                   onlyHighFreq
                     ? 'bg-[#007aff]/14 text-[#007aff] dark:text-[#0a84ff]'
                     : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
@@ -234,7 +239,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 1: Formula List */}
       {tab === 'all' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div key={`all-${moduleFilter}-${onlyHighFreq}`} className="ios-panel-in grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredFormulas.map((f) => {
             const saved = flashcardIdSet.has(f.id);
             const op = f.operator ?? '=';
@@ -263,8 +268,10 @@ export const FormulasPage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => toggleFlashcard(f.id, f.moduleId)}
-                      className={`ios-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium shrink-0 transition ${
+                      onClick={() => handleToggleCard(f.id, f.moduleId)}
+                      className={`ios-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium shrink-0 transition ${
+                        poppedFormulaId === f.id ? 'ios-pop' : ''
+                      } ${
                         saved
                           ? 'bg-[#007aff]/14 text-[#007aff] dark:text-[#0a84ff]'
                           : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#636366] dark:text-[#aeaeb2]'
@@ -311,7 +318,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 2: Confusable Comparison Cards */}
       {tab === 'compare' && (
-        <div className="space-y-5">
+        <div key={`cmp-${moduleFilter}`} className="ios-panel-in space-y-5">
           {filteredComparisons.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] py-10 px-4 text-center space-y-3">
               <div className="text-sm text-[#787774] dark:text-[#9b9a97]">
@@ -399,7 +406,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 3: Occlusion Flashcards */}
       {tab === 'flashcards' && (
-        <div className="space-y-5">
+        <div className="ios-panel-in space-y-5">
           {orderedFlashcards.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] p-8 sm:p-12 text-center space-y-4">
               <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
@@ -443,7 +450,7 @@ export const FormulasPage: React.FC = () => {
                 </div>
 
                 {/* Occlusion Card */}
-                <div className="ios-card p-6 sm:p-8 space-y-6">
+                <div key={`${activeCard.formula.id}-${cardIndex}`} className="ios-card ios-panel-in p-6 sm:p-8 space-y-6">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#c7c6c1]">
@@ -471,8 +478,11 @@ export const FormulasPage: React.FC = () => {
                     {revealed ? (
                       <button
                         type="button"
-                        onClick={() => setRevealed(false)}
-                        className="group relative px-4 py-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 overflow-x-auto max-w-full text-left transition"
+                        onClick={() => {
+                          triggerHaptic(8);
+                          setRevealed(false);
+                        }}
+                        className="ios-reveal ios-press group relative px-4 py-2.5 rounded-2xl bg-[#34c759]/12 border border-[#34c759]/30 overflow-x-auto max-w-full text-left transition"
                         title="点击再次遮挡"
                       >
                         <FormulaBlock latex={activeCard.formula.rhs} />
@@ -480,8 +490,11 @@ export const FormulasPage: React.FC = () => {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setRevealed(true)}
-                        className="ios-press px-5 py-3.5 rounded-2xl border-2 border-dashed border-[#007aff]/40 bg-[#007aff]/[0.08] text-[#007aff] dark:text-[#0a84ff] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                        onClick={() => {
+                          triggerHaptic(10);
+                          setRevealed(true);
+                        }}
+                        className="ios-btn px-5 py-3.5 rounded-2xl border-2 border-dashed border-[#007aff]/40 bg-[#007aff]/[0.08] text-[#007aff] dark:text-[#0a84ff] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
                       >
                         <Eye className="w-4 h-4" />
                         点击显示公式右半边
@@ -549,8 +562,8 @@ export const FormulasPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => toggleFlashcard(activeCard.formula.id, activeCard.formula.moduleId)}
-                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline"
+                    onClick={() => handleToggleCard(activeCard.formula.id, activeCard.formula.moduleId)}
+                    className="ios-btn text-xs text-[#ff3b30] dark:text-[#ff453a] hover:underline"
                   >
                     从卡片库移除本题
                   </button>

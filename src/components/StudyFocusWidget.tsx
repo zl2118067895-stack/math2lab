@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
+import { IosSegmentedControl } from './IosSegmentedControl';
+import { showIosToast } from './IosToast';
 
 interface StudyFocusWidgetProps {
   todayActions: number;
@@ -74,6 +76,7 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
       dailyTarget: parsedTarget,
     });
     setEditingGoal(false);
+    showIosToast('考研倒计时与目标已保存', 'success');
   };
 
   return (
@@ -188,7 +191,10 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
                 <button
                   key={n}
                   type="button"
-                  onClick={() => updateGoal({ dailyTarget: n })}
+                  onClick={async () => {
+                    await updateGoal({ dailyTarget: n });
+                    showIosToast(`今日目标已设为 ${n} 次`, 'success');
+                  }}
                   className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium tabular-nums ${
                     goal.dailyTarget === n
                       ? 'ios-segment-active'
@@ -221,26 +227,19 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
               )}
               番茄专注
             </span>
-            <div className="ios-segment">
-              <button
-                type="button"
-                onClick={() => switchMode('focus')}
-                className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium ${
-                  mode === 'focus' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-                }`}
-              >
-                专注
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('break')}
-                className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium ${
-                  mode === 'break' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
-                }`}
-              >
-                休 5 分
-              </button>
-            </div>
+            <IosSegmentedControl
+              size="sm"
+              className="w-28"
+              value={mode}
+              onChange={(next) => {
+                switchMode(next);
+                showIosToast(next === 'focus' ? '切回专注模式' : '切至 5 分钟休息', 'timer');
+              }}
+              options={[
+                { value: 'focus', label: '专注' },
+                { value: 'break', label: '休 5 分' },
+              ]}
+            />
           </div>
 
           <div className="flex items-center justify-between gap-2">
@@ -250,8 +249,19 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={toggle}
-                className={`ios-press inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white transition ${
+                onClick={() => {
+                  const willRun = !running;
+                  toggle();
+                  showIosToast(
+                    willRun
+                      ? mode === 'focus'
+                        ? `开始专注（${goal.pomodoroMinutes} 分钟）`
+                        : '开始 5 分钟休息'
+                      : '番茄钟已暂停',
+                    'timer'
+                  );
+                }}
+                className={`ios-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white transition ${
                   running
                     ? 'bg-[#ff9500] dark:bg-[#ff9f0a]'
                     : 'bg-[#007aff] dark:bg-[#0a84ff]'
@@ -262,8 +272,11 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
               </button>
               <button
                 type="button"
-                onClick={reset}
-                className="ios-press p-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#636366] dark:text-[#aeaeb2]"
+                onClick={() => {
+                  reset();
+                  showIosToast('计时器已重置', 'info');
+                }}
+                className="ios-btn p-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#636366] dark:text-[#aeaeb2]"
                 title="重置计时器"
                 aria-label="重置计时器"
               >
@@ -301,7 +314,7 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
       {editingGoal && (
         <form
           onSubmit={handleSaveEditor}
-          className="ios-card p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+          className="ios-card ios-reveal p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
           <div className="space-y-1">
             <label className="block text-[11px] font-medium text-[#8e8e93]">目标名称</label>
