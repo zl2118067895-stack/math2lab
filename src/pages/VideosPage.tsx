@@ -11,7 +11,6 @@ import {
   PenTool,
   Play,
   Plus,
-  Sparkles,
   Trash2,
   WifiOff,
   X,
@@ -213,19 +212,15 @@ export const VideosPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#f7f6f3] dark:bg-[#252523] border border-[#e9e8e4] dark:border-[#323230] text-[#5c5a54] dark:text-[#b8b7b2]">
-            <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-            <span>中文零基础切片小课 · 已自动跳过非数二章节（空间几何/三重与线面积分/级数）</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-            中文视频小课
+    <div className="space-y-5">
+      {/* iOS Large Title Header */}
+      <section className="flex items-end justify-between gap-3 px-0.5">
+        <div className="space-y-1">
+          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+            视频课
           </h1>
-          <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-            精选宋浩老师高数/线代零基础精讲 + 3Blue1Brown 官方双语直觉动画，按 Module 0~6 拆成小节，也可随时添加你跟学的 B站网课。
+          <p className="text-[13px] text-[#8e8e93]">
+            宋浩精讲 + 3Blue1Brown 动画 · 已看 {stats.watched}/{stats.total} 节（{stats.percent}%）
           </p>
         </div>
 
@@ -236,38 +231,39 @@ export const VideosPage: React.FC = () => {
             setAddError('');
             setAddModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90 transition shrink-0"
+          className="ios-press inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white shrink-0"
         >
           <Plus className="w-4 h-4" />
-          添加我的中文视频
+          添加视频
         </button>
       </section>
 
-      {/* Overall Video Progress */}
-      <section className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-[#fbfaf8] dark:bg-[#202020] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm">
-          <Film className="w-4 h-4 text-blue-500 shrink-0" />
-          <span className="font-medium text-[#1f1f1d] dark:text-white">
-            全套中文视频进度：{stats.watched} / {stats.total} 节（{stats.percent}%）
-          </span>
+      {/* Clean Progress Bar inside subtle iOS pill */}
+      <div className="ios-card px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#3a3a3c] dark:text-[#d1d1d6] shrink-0">
+          <Film className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff]" />
+          <span>总观看进度</span>
         </div>
-        <div className="w-full sm:w-56 h-2 rounded-full bg-[#e8e7e2] dark:bg-[#323230] overflow-hidden">
+        <div className="flex-1 max-w-xs h-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
           <div
-            className="h-full rounded-full bg-emerald-500 transition-all"
+            className="h-full rounded-full bg-[#34c759] transition-all"
             style={{ width: `${stats.percent}%` }}
           />
         </div>
-      </section>
+        <span className="text-xs font-semibold tabular-nums text-[#8e8e93] shrink-0">
+          {stats.percent}%
+        </span>
+      </div>
 
-      {/* Module Chapter Pills */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Horizontal Scrollable iOS Module Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         <button
           type="button"
           onClick={() => handleSelectModule('all')}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+          className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
             moduleFilter === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#e7e6e0] dark:hover:bg-[#323230]'
+              ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+              : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
           }`}
         >
           全部 ({stats.watched}/{stats.total})
@@ -280,13 +276,13 @@ export const VideosPage: React.FC = () => {
               key={m.id}
               type="button"
               onClick={() => handleSelectModule(m.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+              className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                 active
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#e7e6e0] dark:hover:bg-[#323230]'
+                  ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                  : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
               }`}
             >
-              {m.code} · {m.shortTitle} ({st.watched}/{st.total})
+              {m.shortTitle} ({st.watched}/{st.total})
             </button>
           );
         })}
@@ -297,7 +293,7 @@ export const VideosPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left 8 cols: Player + Notes + Practice links */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] overflow-hidden">
+            <div className="ios-card overflow-hidden">
               {/* Desktop 16:9 Embedded Player (Hidden for Bilibili on mobile where only app jump is kept) */}
               {!(isMobileDevice && activeVideo.bvid && !activeVideo.youtubeId) && (
                 <div className="relative w-full aspect-video bg-[#111318]">

@@ -478,19 +478,19 @@ export const VisualLabPage: React.FC = () => {
   }, [surfFn, sliceX, sliceY]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-          动态图像可视化实验室
+    <div className="space-y-5">
+      {/* iOS Large Title */}
+      <section className="space-y-1 px-0.5">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+          动态实验
         </h1>
-        <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-          把抽象的高数定义变成“手拖滑块就能看见”的几何直觉：涵盖 5 大经典 2D 实验 + 3D 多元曲面偏导演示。
+        <p className="text-[13px] text-[#8e8e93]">
+          手拖滑块看几何变化 · 5 大 2D 实验 + 3D 曲面偏导
         </p>
       </section>
 
-      {/* Experiment Selector Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+      {/* Clean Single-Row iOS Experiment Pill Rail */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         {EXPERIMENTS.map((exp) => {
           const Icon = exp.icon;
           const active = activeExp === exp.id;
@@ -499,17 +499,14 @@ export const VisualLabPage: React.FC = () => {
               key={exp.id}
               type="button"
               onClick={() => setActiveExp(exp.id)}
-              className={`p-3 rounded-xl border text-left transition space-y-1 ${
+              className={`ios-press shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition ${
                 active
-                  ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                  : 'border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] text-[#4a4842] dark:text-[#cfceca] hover:bg-[#faf9f6] dark:hover:bg-[#262624]'
+                  ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white shadow-xs'
+                  : 'bg-white dark:bg-[#1c1c1e] text-[#3a3a3c] dark:text-[#d1d1d6]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <Icon className="w-4 h-4" />
-                <span className="text-[10px] font-mono opacity-75">{exp.module}</span>
-              </div>
-              <div className="text-xs font-semibold leading-snug">{exp.short}</div>
+              <Icon className="w-3.5 h-3.5" />
+              <span>{exp.short}</span>
             </button>
           );
         })}
@@ -517,7 +514,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 1. DERIVATIVE & TANGENT ================= */}
       {activeExp === 'derivative' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -542,8 +539,8 @@ export const VisualLabPage: React.FC = () => {
                   onClick={() => setDerivFn(id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     derivFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -552,7 +549,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl">
             <label className="space-y-1.5 block">
               <div className="flex justify-between text-xs font-medium">
                 <span>切点位置 x₀</span>
@@ -589,19 +586,19 @@ export const VisualLabPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">割线斜率 Δy/Δx</div>
               <div className="text-base sm:text-lg font-bold font-mono text-amber-600 dark:text-amber-400">
                 {derivativeModel.secantSlope.toFixed(4)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">精确导数 f'(x₀)</div>
               <div className="text-base sm:text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {derivativeModel.trueSlope.toFixed(4)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">两者误差</div>
               <div className="text-base sm:text-lg font-bold font-mono text-[#1f1f1d] dark:text-white">
                 {Math.abs(derivativeModel.secantSlope - derivativeModel.trueSlope).toFixed(4)}
@@ -611,7 +608,7 @@ export const VisualLabPage: React.FC = () => {
 
           <PlotlyChart data={derivativeModel.data} layout={derivativeModel.layout} height={380} />
 
-          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f7f6f3] dark:bg-[#252523] rounded-xl p-3.5">
+          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
             <MathText
               text={`当前函数 $${derivativeModel.cur.label}$。导数的几何本质就是割线斜率的极限：$f'(x_0) = \\lim_{\\Delta x\\to 0}\\frac{f(x_0+\\Delta x)-f(x_0)}{\\Delta x}$。试着把 $\\Delta x$ 拉到 $\\pm 0.04$ 附近，看误差迅速趋近于 $0$！`}
             />
@@ -621,7 +618,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 2. RIEMANN SUM ================= */}
       {activeExp === 'riemann' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -646,8 +643,8 @@ export const VisualLabPage: React.FC = () => {
                   onClick={() => setRiemFn(id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     riemFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -656,7 +653,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl">
             <label className="space-y-1.5 block">
               <div className="flex justify-between text-xs font-medium">
                 <span>区间等分矩形数 n</span>
@@ -701,19 +698,19 @@ export const VisualLabPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">黎曼矩形和 Sₙ</div>
               <div className="text-base sm:text-lg font-bold font-mono text-blue-600 dark:text-blue-400">
                 {riemannModel.sum.toFixed(4)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">精确积分值</div>
               <div className="text-base sm:text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {riemannModel.cur.exact.toFixed(4)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">逼近误差</div>
               <div className="text-base sm:text-lg font-bold font-mono text-[#1f1f1d] dark:text-white">
                 {riemannModel.error.toFixed(4)}
@@ -727,7 +724,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 3. TAYLOR EXPANSION ================= */}
       {activeExp === 'taylor' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -752,8 +749,8 @@ export const VisualLabPage: React.FC = () => {
                   onClick={() => setTaylorFn(id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     taylorFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -762,7 +759,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e] space-y-3">
+          <div className="bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl space-y-3">
             <label className="space-y-1.5 block">
               <div className="flex justify-between text-xs font-medium">
                 <span>泰勒展开阶数 n</span>
@@ -787,7 +784,7 @@ export const VisualLabPage: React.FC = () => {
 
           <PlotlyChart data={taylorModel.data} layout={taylorModel.layout} height={380} />
 
-          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f7f6f3] dark:bg-[#252523] rounded-xl p-3.5">
+          <div className="text-xs text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f2f2f7] dark:bg-[#2c2c2e] rounded-2xl p-3.5">
             <MathText text="注意观察：$\ln(1+x)$ 的泰勒多项式只在 $(-1,1]$ 内贴合原函数，超出 $x>1$ 后会迅速发散——这就是为什么高数泰勒求极限总是在 $x\to 0$ 的局部邻域内进行！" />
           </div>
         </div>
@@ -795,7 +792,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 4. EXTREMA & INFLECTION ================= */}
       {activeExp === 'extrema' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -822,8 +819,8 @@ export const VisualLabPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     extFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -832,7 +829,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e] space-y-3">
+          <div className="bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl space-y-3">
             <label className="space-y-1.5 block">
               <div className="flex justify-between text-xs font-medium">
                 <span>竖直联动探测点 x</span>
@@ -885,7 +882,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 5. ELEMENTARY TRANSFORMS & INVERSE ================= */}
       {activeExp === 'transform' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -911,8 +908,8 @@ export const VisualLabPage: React.FC = () => {
                   onClick={() => setBaseFn(id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     baseFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -921,7 +918,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl">
             <label className="space-y-1 text-xs">
               <div className="flex justify-between">
                 <span>纵向伸缩/翻折 A</span>
@@ -985,7 +982,7 @@ export const VisualLabPage: React.FC = () => {
 
       {/* ================= 6. 3D SURFACE, PARTIAL DERIVATIVES & DOUBLE INTEGRAL ================= */}
       {activeExp === 'surface3d' && (
-        <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-6 space-y-5">
+        <div className="ios-card p-4 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
@@ -1010,8 +1007,8 @@ export const VisualLabPage: React.FC = () => {
                   onClick={() => setSurfFn(id)}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium ${
                     surfFn === id
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#f1f0ec] dark:bg-[#2a2a28]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white rounded-full'
+                      : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#3a3a3c] dark:text-[#d1d1d6] rounded-full'
                   }`}
                 >
                   {label}
@@ -1020,7 +1017,7 @@ export const VisualLabPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#fbfaf8] dark:bg-[#252523] p-4 rounded-xl border border-[#f0efe9] dark:border-[#30302e]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#f2f2f7] dark:bg-[#2c2c2e] p-4 rounded-2xl">
             <label className="space-y-1.5 text-xs">
               <div className="flex justify-between font-medium">
                 <span>切片坐标 x₀</span>
@@ -1038,19 +1035,19 @@ export const VisualLabPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">偏导 ∂z/∂x (红线斜率)</div>
               <div className="text-base font-bold font-mono text-rose-600 dark:text-rose-400">
                 {surfaceModel.dzdx.toFixed(3)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">偏导 ∂z/∂y (绿线斜率)</div>
               <div className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {surfaceModel.dzdy.toFixed(3)}
               </div>
             </div>
-            <div className="rounded-xl bg-[#f7f6f3] dark:bg-[#262624] p-3">
+            <div className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-3">
               <div className="text-[11px] text-[#787774]">[-2,2]² 上二重积分</div>
               <div className="text-base font-bold font-mono text-blue-600 dark:text-blue-400">
                 {surfaceModel.exactVol.toFixed(2)}

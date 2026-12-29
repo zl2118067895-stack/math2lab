@@ -4,10 +4,10 @@ import {
   Check,
   CheckCircle2,
   Coffee,
-  Edit3,
   Pause,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Target,
   Timer,
   X,
@@ -62,7 +62,7 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
     setDraftTitle(goal.examTitle);
     setDraftDate(goal.examDate);
     setDraftTarget(String(goal.dailyTarget));
-    setEditingGoal(true);
+    setEditingGoal((v) => !v);
   };
 
   const handleSaveEditor = async (e: React.FormEvent) => {
@@ -79,19 +79,19 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
   return (
     <section className="space-y-3">
       {justFinished && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/35 px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-800 dark:text-emerald-200">
+        <div className="ios-card px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm bg-[#34c759]/12 dark:bg-[#30d158]/15 border-[#34c759]/25 text-[#1b7a32] dark:text-[#63e683]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               {justFinished === 'focus'
-                ? '刚完成 1 个番茄专注块！已自动计入今日记录，起来活动 5 分钟吧。'
-                : '休息结束，状态回满！准备好开始下一段 25 分钟专注了吗？'}
+                ? '完成 1 个专注番茄！休息 5 分钟再继续。'
+                : '休息结束，准备好开始下一轮专注了吗？'}
             </span>
           </div>
           <button
             type="button"
             onClick={dismissFinished}
-            className="p-1 rounded-md hover:bg-emerald-200/50 dark:hover:bg-emerald-900/50 shrink-0"
+            className="ios-press p-1 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.1] shrink-0"
             aria-label="关闭提醒"
           >
             <X className="w-3.5 h-3.5" />
@@ -99,111 +99,100 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-        {/* 1. Exam Countdown Card */}
-        <div className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-[#fbfaf8] dark:bg-[#202020] p-4 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#787774] dark:text-[#9b9a97]">
-              <Calendar className="w-3.5 h-3.5 text-blue-500" />
-              考研倒计时
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Widget 1: Exam Countdown */}
+        <div className="ios-card p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8e8e93]">
+              <Calendar className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff]" />
+              倒计时
             </span>
             <button
               type="button"
               onClick={openEditor}
-              className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#ecebe7] dark:hover:bg-[#2e2e2c] transition"
+              className="ios-press inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full text-[#007aff] dark:text-[#0a84ff] bg-[#007aff]/10 dark:bg-[#0a84ff]/15"
             >
-              <Edit3 className="w-3 h-3" />
+              <SlidersHorizontal className="w-2.5 h-2.5" />
               设置日期
             </button>
           </div>
 
-          <div className="space-y-1">
-            <div className="text-xs font-medium text-[#4a4842] dark:text-[#cfceca] truncate">
+          <div className="space-y-0.5">
+            <div className="text-xs text-[#636366] dark:text-[#aeaeb2] truncate">
               {goal.examTitle}
             </div>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline gap-1">
               {daysLeft > 0 ? (
                 <>
-                  <span className="text-xs text-[#787774]">还有</span>
-                  <span className="text-3xl font-bold tracking-tight tabular-nums text-[#1f1f1d] dark:text-white">
+                  <span className="text-[32px] font-bold tracking-tight tabular-nums leading-none text-[#1c1c1e] dark:text-white">
                     {daysLeft}
                   </span>
-                  <span className="text-xs text-[#787774]">天</span>
+                  <span className="text-xs font-medium text-[#8e8e93]">天</span>
                 </>
               ) : daysLeft === 0 ? (
-                <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                  今天初试，沉着必胜！
-                </span>
+                <span className="text-lg font-bold text-[#34c759]">今天上考场，加油！</span>
               ) : (
-                <span className="text-base font-semibold text-[#5c5a54] dark:text-[#c7c6c1]">
-                  目标日已过 {Math.abs(daysLeft)} 天（可点右上角更新）
+                <span className="text-sm font-semibold text-[#8e8e93]">
+                  已过 {Math.abs(daysLeft)} 天
                 </span>
               )}
             </div>
           </div>
 
-          <div className="text-[11px] text-[#787774] dark:text-[#9b9a97] flex items-center justify-between">
-            <span>目标日：{goal.examDate}</span>
-            <span>自动云同步</span>
+          <div className="text-[11px] text-[#8e8e93] tabular-nums">
+            目标日 {goal.examDate}
           </div>
         </div>
 
-        {/* 2. Daily Micro-Goal Card */}
-        <div className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-[#fbfaf8] dark:bg-[#202020] p-4 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#787774] dark:text-[#9b9a97]">
-              <Target className="w-3.5 h-3.5 text-emerald-500" />
-              今日小目标
+        {/* Widget 2: Daily Target */}
+        <div className="ios-card p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8e8e93]">
+              <Target className="w-3.5 h-3.5 text-[#34c759] dark:text-[#30d158]" />
+              今日目标
             </span>
             {goalReached ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#34c759]/14 text-[#248a3d] dark:text-[#30d158]">
                 <Check className="w-3 h-3" />
-                今日已达标
+                已达标
               </span>
             ) : (
-              <span className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
-                还差 {Math.max(0, goal.dailyTarget - todayActions)} 项
+              <span className="text-[11px] font-medium tabular-nums text-[#8e8e93]">
+                {targetRatio}%
               </span>
             )}
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-baseline justify-between">
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-bold tabular-nums text-[#1f1f1d] dark:text-white">
-                  {todayActions}
-                </span>
-                <span className="text-xs text-[#787774]">/ {goal.dailyTarget} 次刷题或复习</span>
-              </div>
-              <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {targetRatio}%
+            <div className="flex items-baseline gap-1">
+              <span className="text-[30px] font-bold tracking-tight tabular-nums leading-none text-[#1c1c1e] dark:text-white">
+                {todayActions}
               </span>
+              <span className="text-xs text-[#8e8e93]">/ {goal.dailyTarget} 次刷题或复习</span>
             </div>
 
-            <div className="h-2 rounded-full bg-[#e9e8e4] dark:bg-[#2e2e2c] overflow-hidden">
+            <div className="h-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  goalReached ? 'bg-emerald-500' : 'bg-blue-500'
+                  goalReached ? 'bg-[#34c759]' : 'bg-[#007aff] dark:bg-[#0a84ff]'
                 }`}
                 style={{ width: `${targetRatio}%` }}
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[11px] text-[#787774] dark:text-[#9b9a97] shrink-0">
-              每日门槛：
-            </span>
-            <div className="flex items-center gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-[#8e8e93]">每日目标</span>
+            <div className="ios-segment">
               {TARGET_PRESETS.map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => updateGoal({ dailyTarget: n })}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition ${
+                  className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium tabular-nums ${
                     goal.dailyTarget === n
-                      ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                      : 'bg-[#efeee9] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#b8b7b2] hover:bg-[#e5e4df] dark:hover:bg-[#363633]'
+                      ? 'ios-segment-active'
+                      : 'text-[#636366] dark:text-[#aeaeb2]'
                   }`}
                 >
                   {n}
@@ -213,33 +202,31 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
           </div>
         </div>
 
-        {/* 3. Pomodoro Focus Clock Card */}
+        {/* Widget 3: Pomodoro Focus */}
         <div
-          className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition ${
+          className={`ios-card p-4 flex flex-col justify-between gap-3 transition-colors ${
             running
               ? mode === 'focus'
-                ? 'border-blue-300 dark:border-blue-800/80 bg-blue-50/40 dark:bg-blue-950/20'
-                : 'border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/40 dark:bg-emerald-950/20'
-              : 'border-[#eae9e5] dark:border-[#2e2e2c] bg-[#fbfaf8] dark:bg-[#202020]'
+                ? 'ring-2 ring-[#007aff]/35 dark:ring-[#0a84ff]/45'
+                : 'ring-2 ring-[#34c759]/35 dark:ring-[#30d158]/45'
+              : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#787774] dark:text-[#9b9a97]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8e8e93]">
               {mode === 'focus' ? (
-                <Timer className="w-3.5 h-3.5 text-rose-500" />
+                <Timer className="w-3.5 h-3.5 text-[#ff3b30] dark:text-[#ff453a]" />
               ) : (
-                <Coffee className="w-3.5 h-3.5 text-emerald-500" />
+                <Coffee className="w-3.5 h-3.5 text-[#34c759] dark:text-[#30d158]" />
               )}
-              番茄专注钟
+              番茄专注
             </span>
-            <div className="inline-flex rounded-lg bg-[#efeee9] dark:bg-[#2a2a28] p-0.5 text-[11px]">
+            <div className="ios-segment">
               <button
                 type="button"
                 onClick={() => switchMode('focus')}
-                className={`px-2 py-0.5 rounded-md font-medium transition ${
-                  mode === 'focus'
-                    ? 'bg-white dark:bg-[#3a3a37] text-[#1f1f1d] dark:text-white shadow-2xs'
-                    : 'text-[#787774]'
+                className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium ${
+                  mode === 'focus' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
                 }`}
               >
                 专注
@@ -247,10 +234,8 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('break')}
-                className={`px-2 py-0.5 rounded-md font-medium transition ${
-                  mode === 'break'
-                    ? 'bg-white dark:bg-[#3a3a37] text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                    : 'text-[#787774]'
+                className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium ${
+                  mode === 'break' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
                 }`}
               >
                 休 5 分
@@ -259,17 +244,17 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="text-3xl font-bold tracking-tight tabular-nums text-[#1f1f1d] dark:text-white">
+            <div className="text-[32px] font-bold tracking-tight tabular-nums leading-none text-[#1c1c1e] dark:text-white">
               {formatTimerClock(secondsLeft)}
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={toggle}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`ios-press inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white transition ${
                   running
-                    ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                    : 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90'
+                    ? 'bg-[#ff9500] dark:bg-[#ff9f0a]'
+                    : 'bg-[#007aff] dark:bg-[#0a84ff]'
                 }`}
               >
                 {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -278,7 +263,7 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
               <button
                 type="button"
                 onClick={reset}
-                className="p-1.5 rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-white dark:bg-[#262624] text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#f1f0ec] dark:hover:bg-[#323230]"
+                className="ios-press p-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#636366] dark:text-[#aeaeb2]"
                 title="重置计时器"
                 aria-label="重置计时器"
               >
@@ -288,20 +273,20 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
-              今日番茄：<strong className="text-[#1f1f1d] dark:text-white">{todayPomodoros}</strong> 个
+            <span className="text-[11px] text-[#8e8e93]">
+              今日 <strong className="text-[#1c1c1e] dark:text-white tabular-nums">{todayPomodoros}</strong> 个番茄
             </span>
-            <div className="flex items-center gap-1">
+            <div className="ios-segment">
               {FOCUS_PRESETS.map((m) => (
                 <button
                   key={m}
                   type="button"
                   disabled={running}
                   onClick={() => selectFocusMinutes(m)}
-                  className={`px-1.5 py-0.5 rounded text-[11px] font-medium transition disabled:opacity-40 ${
+                  className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium tabular-nums disabled:opacity-40 ${
                     goal.pomodoroMinutes === m && mode === 'focus'
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-[#efeee9] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#b8b7b2] hover:bg-[#e5e4df] dark:hover:bg-[#363633]'
+                      ? 'ios-segment-active'
+                      : 'text-[#636366] dark:text-[#aeaeb2]'
                   }`}
                 >
                   {m}m
@@ -312,59 +297,53 @@ export const StudyFocusWidget: React.FC<StudyFocusWidgetProps> = ({
         </div>
       </div>
 
-      {/* Inline Countdown & Daily Goal Editor */}
+      {/* Clean inline iOS sheet editor */}
       {editingGoal && (
         <form
           onSubmit={handleSaveEditor}
-          className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-white dark:bg-[#202020] p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+          className="ios-card p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-[#787774]">
-              目标名称
-            </label>
+            <label className="block text-[11px] font-medium text-[#8e8e93]">目标名称</label>
             <input
               type="text"
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
               placeholder="例如：27考研数二初试"
-              className="w-full px-2.5 py-1.5 rounded-lg text-xs border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#f2f2f7] dark:bg-[#2c2c2e] border-0 focus:outline-none focus:ring-2 focus:ring-[#007aff]/40"
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-[#787774]">
-              考试日期
-            </label>
+            <label className="block text-[11px] font-medium text-[#8e8e93]">考试日期</label>
             <input
               type="date"
               value={draftDate}
               onChange={(e) => setDraftDate(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg text-xs border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#f2f2f7] dark:bg-[#2c2c2e] border-0 focus:outline-none focus:ring-2 focus:ring-[#007aff]/40"
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-[#787774]">
-              每日刷题/复习目标
-            </label>
+            <label className="block text-[11px] font-medium text-[#8e8e93]">每日刷题/复习目标</label>
             <input
               type="number"
               min={1}
               max={200}
               value={draftTarget}
               onChange={(e) => setDraftTarget(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg text-xs border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#f2f2f7] dark:bg-[#2c2c2e] border-0 focus:outline-none focus:ring-2 focus:ring-[#007aff]/40"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition"
+              className="ios-press flex-1 px-3 py-2 rounded-xl text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white"
             >
               保存设置
             </button>
             <button
               type="button"
               onClick={() => setEditingGoal(false)}
-              className="px-3 py-1.5 rounded-lg text-xs border border-[#e5e4df] dark:border-[#343432] text-[#5c5a54] dark:text-[#c7c6c1]"
+              className="ios-press px-3 py-2 rounded-xl text-xs font-medium bg-black/[0.06] dark:bg-white/[0.1] text-[#3a3a3c] dark:text-[#d1d1d6]"
             >
               取消
             </button>

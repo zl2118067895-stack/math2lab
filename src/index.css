@@ -3,17 +3,150 @@
 
 @layer base {
   :root {
-    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --ios-blue: #007aff;
+    --ios-green: #34c759;
+    --ios-red: #ff3b30;
+    --ios-orange: #ff9500;
+  }
+
+  .dark {
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+    --ios-red: #ff453a;
+    --ios-orange: #ff9f0a;
   }
 
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
+    background-color: #f2f2f7;
+    color: #1c1c1e;
   }
+
+  .dark body,
+  html.dark body {
+    background-color: #000000;
+    color: #f5f5f7;
+  }
+}
+
+/* ================= iOS Native Surfaces & Controls ================= */
+@layer components {
+  .ios-card {
+    background-color: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.025);
+    border: 0.5px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .ios-card {
+    background-color: #1c1c1e;
+    box-shadow: none;
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .ios-glass {
+    background-color: rgba(242, 242, 247, 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: saturate(180%) blur(22px);
+  }
+
+  .dark .ios-glass {
+    background-color: rgba(22, 22, 24, 0.8);
+  }
+
+  .ios-sheet-glass {
+    background-color: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+  }
+
+  .dark .ios-sheet-glass {
+    background-color: rgba(28, 28, 30, 0.94);
+  }
+
+  .ios-segment {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 12px;
+    background-color: rgba(118, 118, 128, 0.12);
+  }
+
+  .dark .ios-segment {
+    background-color: rgba(118, 118, 128, 0.24);
+  }
+
+  .ios-segment-item {
+    border-radius: 9px;
+    transition:
+      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 140ms ease-out;
+  }
+
+  .ios-segment-item:active {
+    transform: scale(0.97);
+  }
+
+  .ios-segment-active {
+    background-color: #ffffff;
+    color: #1c1c1e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  }
+
+  .dark .ios-segment-active {
+    background-color: #3a3a3c;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Tactile iPhone spring press feedback */
+  .ios-press {
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .ios-press:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Smooth iOS view push/fade entrance */
+@keyframes iosFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ios-page {
+  animation: iosFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hide scrollbars cleanly on horizontal iOS chip rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* KaTeX mobile responsiveness & dark mode harmony */
@@ -29,7 +162,7 @@
   font-size: 1.04em;
 }
 
-/* Notion-style subtle scrollbars */
+/* Ultra-subtle scrollbars on desktop */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -40,12 +173,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 119, 116, 0.25);
+  background: rgba(142, 142, 147, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 119, 116, 0.45);
+  background: rgba(142, 142, 147, 0.48);
 }
 
 /* iOS PWA safe-area helpers */
@@ -57,11 +190,43 @@
   padding-top: env(safe-area-inset-top);
 }
 
-/* Minimal range slider */
+/* Native iOS UISlider feel */
 input[type="range"] {
-  accent-color: #2563eb;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(120, 120, 128, 0.22);
+  outline: none;
+  cursor: pointer;
 }
 
 .dark input[type="range"] {
-  accent-color: #60a5fa;
+  background: rgba(120, 120, 128, 0.38);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 0 1px rgba(0, 0, 0, 0.1);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 3px 10px rgba(0, 122, 255, 0.28), 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 0 1px rgba(0, 0, 0, 0.1);
 }

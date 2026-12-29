@@ -76,11 +76,15 @@ export const AiAskModal: React.FC<AiAskModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#202020] border border-[#e9e8e4] dark:border-[#323230] shadow-xl overflow-hidden"
+        className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-[26px] sm:rounded-[24px] ios-sheet-glass border border-black/[0.08] dark:border-white/[0.12] shadow-2xl overflow-hidden pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile iOS Sheet Grabber */}
+        <div className="sm:hidden pt-2 flex justify-center">
+          <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+        </div>
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#ecebe7] dark:border-[#2e2e2c]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Sparkles className="w-4 h-4" />

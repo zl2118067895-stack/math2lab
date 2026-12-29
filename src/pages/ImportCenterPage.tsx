@@ -223,33 +223,33 @@ export const ImportCenterPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-          导入中心与个人笔记库
+    <div className="space-y-5">
+      {/* iOS Large Title */}
+      <section className="space-y-1 px-0.5">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+          笔记与导入
         </h1>
-        <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-          拖拽上传 <code className="px-1 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a]">.md</code> 笔记（自动解析 LaTeX 公式）或 <code className="px-1 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a]">.json</code> 题库，全部本地持久化存储并支持 Gist 跨端同步。
+        <p className="text-[13px] text-[#8e8e93]">
+          支持 Markdown LaTeX 笔记与 JSON 题库导入，自动云同步
         </p>
       </section>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] pb-3">
+      {/* Native iOS Segmented Control */}
+      <div className="ios-segment w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
         <button
           type="button"
           onClick={() => {
             setActiveTab('notes');
             setFeedback(null);
           }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+          className={`ios-segment-item inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[13px] font-medium ${
             activeTab === 'notes'
-              ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-              : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1]'
+              ? 'ios-segment-active'
+              : 'text-[#636366] dark:text-[#aeaeb2]'
           }`}
         >
-          <FileText className="w-4 h-4" />
-          Markdown 笔记库 ({customNotes.length})
+          <FileText className="w-3.5 h-3.5" />
+          笔记库 ({customNotes.length})
         </button>
         <button
           type="button"
@@ -257,14 +257,14 @@ export const ImportCenterPage: React.FC = () => {
             setActiveTab('questions');
             setFeedback(null);
           }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+          className={`ios-segment-item inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[13px] font-medium ${
             activeTab === 'questions'
-              ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-              : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1]'
+              ? 'ios-segment-active'
+              : 'text-[#636366] dark:text-[#aeaeb2]'
           }`}
         >
-          <FileCode2 className="w-4 h-4" />
-          JSON 题库批量导入 ({customQuestions.length})
+          <FileCode2 className="w-3.5 h-3.5" />
+          JSON 题库 ({customQuestions.length})
         </button>
       </div>
 

@@ -11,7 +11,6 @@ import {
   Lightbulb,
   PenLine,
   Shuffle,
-  Sparkles,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -163,33 +162,11 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
   };
 
   const isCorrectPicked = picked !== null && picked === activeQuestion.answer;
-  const totalSolved = solvedIds.filter((id) =>
-    WARMUP_QUESTIONS.some((q) => q.id === id)
-  ).length;
 
   return (
-    <div className="space-y-5">
-      {/* Intro Banner */}
-      <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-            <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>小学 → 初中 → 高中 最基础计算急救营</span>
-          </div>
-          <p className="text-xs text-emerald-800/85 dark:text-emerald-300/85 leading-relaxed">
-            完全不丢人！考研高数算错 80% 栽在分数通分、负号括号、十字相乘、负指数和特殊角三角值。这里点一下即出结果，离线也能天天刷手感。
-          </p>
-        </div>
-        <div className="shrink-0 text-left sm:text-right">
-          <div className="text-xs text-emerald-800/80 dark:text-emerald-300/80">三阶闯关总进度</div>
-          <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
-            {totalSolved} / {WARMUP_QUESTIONS.length} 题
-          </div>
-        </div>
-      </div>
-
-      {/* 3 Stage Selector Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+    <div className="space-y-4">
+      {/* Compact iOS Stage Selector + Progress */}
+      <div className="grid grid-cols-3 gap-2.5">
         {STAGES.map((st) => {
           const meta = WARMUP_STAGE_META[st];
           const stat = stageStats[st];
@@ -200,26 +177,21 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
               key={st}
               type="button"
               onClick={() => handleStageChange(st)}
-              className={`text-left p-3.5 rounded-xl border transition space-y-2 ${
-                active
-                  ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/35'
-                  : 'border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] hover:bg-[#faf9f6] dark:hover:bg-[#262624]'
+              className={`ios-card ios-press text-left p-3 sm:p-3.5 transition space-y-2 ${
+                active ? 'ring-2 ring-[#007aff] dark:ring-[#0a84ff]' : ''
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#1f1f1d] dark:text-white">
-                  {meta.label}
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[13px] sm:text-sm font-semibold text-[#1c1c1e] dark:text-white">
+                  {meta.short}基础
                 </span>
-                <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-semibold tabular-nums text-[#007aff] dark:text-[#0a84ff]">
                   {stat.done}/{stat.total}
                 </span>
               </div>
-              <div className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
-                {meta.badge}
-              </div>
-              <div className="h-1.5 rounded-full bg-[#ecebe7] dark:bg-[#323230] overflow-hidden">
+              <div className="h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  className="h-full rounded-full bg-[#34c759] transition-all"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -228,32 +200,28 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
         })}
       </div>
 
-      {/* Mode Switcher: Curated 40 vs Infinite Random Drill */}
+      {/* iOS Mode Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl p-1 bg-[#f1f0ec] dark:bg-[#262624] border border-[#e6e5e0] dark:border-[#323230]">
+        <div className="ios-segment">
           <button
             type="button"
             onClick={() => handleModeChange('curated')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              mode === 'curated'
-                ? 'bg-white dark:bg-[#191919] text-[#1f1f1d] dark:text-white shadow-xs'
-                : 'text-[#5c5a54] dark:text-[#b4b3ae]'
+            className={`ios-segment-item inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
+              mode === 'curated' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
             }`}
           >
-            <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            精选闯关（本阶 {stageQuestions.length} 题）
+            <Trophy className="w-3.5 h-3.5 text-[#ff9500]" />
+            精选闯关 ({stageQuestions.length})
           </button>
           <button
             type="button"
             onClick={() => handleModeChange('infinite')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              mode === 'infinite'
-                ? 'bg-white dark:bg-[#191919] text-[#1f1f1d] dark:text-white shadow-xs'
-                : 'text-[#5c5a54] dark:text-[#b4b3ae]'
+            className={`ios-segment-item inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
+              mode === 'infinite' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
             }`}
           >
-            <Shuffle className="w-3.5 h-3.5 text-blue-500" />
-            无限随机热身（永不重样）
+            <Shuffle className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff]" />
+            无限随机
           </button>
         </div>
 
@@ -320,7 +288,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
       )}
 
       {/* Main Question Card */}
-      <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 sm:p-6 space-y-5">
+      <div className="ios-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -354,7 +322,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
           <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
             {activeQuestion.title}
           </h2>
-          <div className="text-base sm:text-lg leading-relaxed text-[#1f1f1d] dark:text-[#f0f0ed] bg-[#fbfaf8] dark:bg-[#191919] rounded-xl border border-[#f0efe9] dark:border-[#2b2b29] p-4 sm:p-5">
+          <div className="text-base sm:text-lg leading-relaxed text-[#1c1c1e] dark:text-[#f5f5f7] bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 rounded-2xl p-4 sm:p-5">
             <MathText text={activeQuestion.stem} />
           </div>
         </div>
@@ -372,12 +340,12 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
                 type="button"
                 disabled={picked !== null}
                 onClick={() => handleSelectOption(opt.label)}
-                className={`text-left px-4 py-3.5 rounded-xl border transition flex items-center gap-3 ${
+                className={`ios-press text-left px-4 py-3.5 rounded-2xl border transition flex items-center gap-3 ${
                   isCorrectOpt
-                    ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40'
+                    ? 'border-[#34c759] bg-[#34c759]/10'
                     : isWrongPicked
-                      ? 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40'
-                      : 'border-[#e6e5e0] dark:border-[#323230] hover:border-emerald-400 dark:hover:border-emerald-500 bg-white dark:bg-[#232321] cursor-pointer'
+                      ? 'border-[#ff3b30] bg-[#ff3b30]/10'
+                      : 'border-black/[0.06] dark:border-white/[0.09] hover:border-[#007aff]/50 bg-[#f9f9fb] dark:bg-[#2c2c2e]/60 cursor-pointer'
                 }`}
               >
                 <span

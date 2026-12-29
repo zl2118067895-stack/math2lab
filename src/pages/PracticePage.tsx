@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  AlertTriangle,
   BookOpenCheck,
-  CalendarClock,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -245,59 +243,62 @@ export const PracticePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-            分步刷题与智能错题本
+      {/* iOS Large Title Header */}
+      <section className="flex items-end justify-between gap-3 px-0.5">
+        <div className="space-y-1">
+          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+            刷题
           </h1>
-          <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-            零基础友好型折叠提示（看考点 → 第一步变形 → 完整解析），覆盖小初高热身、高数与线代；错题自动按艾宾浩斯 1/2/4/7/15 天排期复习。
+          <p className="text-[13px] text-[#8e8e93]">
+            分步提示 · 错题艾宾浩斯自动排期
           </p>
         </div>
         <button
           type="button"
           onClick={() => setScratchpadOpen((v) => !v)}
-          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition shrink-0 ${
+          className={`ios-press inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition shrink-0 ${
             scratchpadOpen
-              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-              : 'bg-white dark:bg-[#242422] text-[#1f1f1d] dark:text-white border-[#dcdbd5] dark:border-[#363633] hover:bg-[#f7f6f3] dark:hover:bg-[#2d2d2b]'
+              ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+              : 'bg-white dark:bg-[#1c1c1e] text-[#007aff] dark:text-[#0a84ff] shadow-xs'
           }`}
         >
-          <PenLine className="w-4 h-4" />
-          {scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}
+          <PenLine className="w-3.5 h-3.5" />
+          {scratchpadOpen ? '收起草稿' : '草稿纸'}
         </button>
       </section>
 
-      {/* Main Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] pb-3">
+      {/* Native iOS Segmented Control */}
+      <div className="ios-segment w-full grid grid-cols-4">
         {[
-          { id: 'warmup' as const, label: '基础热身（小/初/高）', icon: Sparkles, accent: true },
-          { id: 'practice' as const, label: `数二分步刷题 (${allQuestions.length})`, icon: BookOpenCheck },
-          { id: 'review' as const, label: `今日待复习 (${dueMistakes.length})`, icon: CalendarClock, highlight: dueMistakes.length > 0 },
-          { id: 'mistakes' as const, label: `错题本 (${mistakes.filter((m) => !m.resolved).length})`, icon: AlertTriangle },
+          { id: 'warmup' as const, label: '基础热身', badge: 0 },
+          { id: 'practice' as const, label: `刷题`, badge: 0 },
+          { id: 'review' as const, label: '待复习', badge: dueMistakes.length, danger: true },
+          { id: 'mistakes' as const, label: '错题本', badge: mistakes.filter((m) => !m.resolved).length },
         ].map((item) => {
-          const Icon = item.icon;
           const active = tab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => switchTab(item.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+              className={`ios-segment-item py-2 px-1.5 text-[12px] sm:text-[13px] font-medium flex items-center justify-center gap-1 whitespace-nowrap ${
                 active
-                  ? item.accent
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                  : item.highlight
-                    ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
-                    : item.accent
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60'
-                      : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#efeee9] dark:hover:bg-[#2f2f2d]'
+                  ? 'ios-segment-active'
+                  : 'text-[#636366] dark:text-[#aeaeb2]'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              {item.label}
+              <span>{item.label}</span>
+              {item.badge > 0 && (
+                <span
+                  className={`text-[10px] min-w-[16px] px-1 rounded-full font-semibold ${
+                    item.danger
+                      ? 'bg-[#ff3b30] text-white'
+                      : 'bg-black/[0.08] dark:bg-white/[0.14] text-[#636366] dark:text-[#d1d1d6]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -313,14 +314,14 @@ export const PracticePage: React.FC = () => {
         <div className="space-y-5">
           {/* Filters */}
           <div className="space-y-2.5">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button
                 type="button"
                 onClick={() => handleSelectModule('all')}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                   moduleFilter === 'all'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+                    ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                    : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                 }`}
               >
                 全部章节
@@ -330,13 +331,13 @@ export const PracticePage: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => handleSelectModule(m.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                  className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     moduleFilter === m.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                      : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                   }`}
                 >
-                  {m.code} · {m.shortTitle}
+                  {m.shortTitle}
                 </button>
               ))}
             </div>
@@ -420,7 +421,7 @@ export const PracticePage: React.FC = () => {
               </div>
 
               {/* Question Card */}
-              <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 sm:p-6 space-y-5">
+              <div className="ios-card p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#4a4842] dark:text-[#d4d3ce]">
@@ -459,7 +460,7 @@ export const PracticePage: React.FC = () => {
                   <h2 className="text-base sm:text-lg font-bold text-[#1f1f1d] dark:text-white">
                     {activeQuestion.title}
                   </h2>
-                  <div className="text-[15px] leading-relaxed text-[#2f2e2b] dark:text-[#ecece8] bg-[#fbfaf8] dark:bg-[#191919] rounded-xl border border-[#f0efe9] dark:border-[#2b2b29] p-4">
+                  <div className="text-[15px] leading-relaxed text-[#1c1c1e] dark:text-[#f5f5f7] bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 rounded-2xl p-4">
                     <MathText text={activeQuestion.stem} />
                   </div>
                 </div>
@@ -480,14 +481,14 @@ export const PracticePage: React.FC = () => {
                             type="button"
                             disabled={submittedResult !== null}
                             onClick={() => setSelectedOption(opt.label)}
-                            className={`text-left px-4 py-3 rounded-xl border transition flex items-start gap-3 ${
+                            className={`ios-press text-left px-4 py-3.5 rounded-2xl border transition flex items-start gap-3 ${
                               isRightOpt
-                                ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40'
+                                ? 'border-[#34c759] bg-[#34c759]/10'
                                 : isWrongSelected
-                                  ? 'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40'
+                                  ? 'border-[#ff3b30] bg-[#ff3b30]/10'
                                   : isSelected
-                                    ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/35'
-                                    : 'border-[#e6e5e0] dark:border-[#323230] hover:border-[#c8c7c0] dark:hover:border-[#474743] bg-white dark:bg-[#232321]'
+                                    ? 'border-[#007aff] dark:border-[#0a84ff] bg-[#007aff]/[0.08]'
+                                    : 'border-black/[0.06] dark:border-white/[0.09] bg-[#f9f9fb] dark:bg-[#2c2c2e]/60 hover:bg-black/[0.03] dark:hover:bg-white/[0.08]'
                             }`}
                           >
                             <span
@@ -516,7 +517,7 @@ export const PracticePage: React.FC = () => {
                         type="button"
                         disabled={!selectedOption}
                         onClick={handleSubmitChoice}
-                        className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] disabled:opacity-40 hover:opacity-90 transition"
+                        className="ios-press px-6 py-2.5 rounded-full text-sm font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white disabled:opacity-35 transition"
                       >
                         提交答案
                       </button>
@@ -907,14 +908,14 @@ export const PracticePage: React.FC = () => {
       {tab === 'mistakes' && (
         <div className="space-y-4">
           {/* Independent Module Filter for Mistake Book */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
               type="button"
               onClick={() => setMistakeModuleFilter('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+              className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                 mistakeModuleFilter === 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+                  ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                  : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
               }`}
             >
               全部章节
@@ -928,10 +929,10 @@ export const PracticePage: React.FC = () => {
                   key={m.id}
                   type="button"
                   onClick={() => setMistakeModuleFilter(m.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                  className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     mistakeModuleFilter === m.id
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+                      ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                      : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                   }`}
                 >
                   {m.shortTitle}
@@ -994,7 +995,7 @@ export const PracticePage: React.FC = () => {
                 return (
                   <div
                     key={m.questionId}
-                    className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 space-y-3"
+                    className="ios-card p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">

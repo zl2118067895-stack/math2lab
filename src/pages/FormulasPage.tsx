@@ -7,8 +7,6 @@ import {
   BookmarkCheck,
   Eye,
   EyeOff,
-  GitCompareArrows,
-  Layers,
   RotateCcw,
   Search,
   Sparkles,
@@ -139,55 +137,53 @@ export const FormulasPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-          公式定理速查与易混对比
+    <div className="space-y-5">
+      {/* iOS Large Title */}
+      <section className="space-y-1 px-0.5">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+          公式
         </h1>
-        <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-          纯本地 KaTeX 极速渲染，支持按章筛选、易混公式并排对比，以及点击遮挡右半边的自测卡片。
+        <p className="text-[13px] text-[#8e8e93]">
+          极速速查、易混对比与遮挡自测卡片
         </p>
       </section>
 
-      {/* Main Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] pb-3">
+      {/* Native iOS Segmented Control */}
+      <div className="ios-segment w-full sm:w-auto grid grid-cols-3 sm:inline-flex">
         {[
-          { id: 'all' as const, label: `公式速查 (${FORMULAS.length})`, icon: Search },
-          { id: 'compare' as const, label: `易混对比卡片 (${COMPARISON_CARDS.length})`, icon: GitCompareArrows },
-          { id: 'flashcards' as const, label: `遮挡记忆卡片 (${flashcards.length})`, icon: Layers },
+          { id: 'all' as const, label: `速查 (${FORMULAS.length})` },
+          { id: 'compare' as const, label: `易混对比 (${COMPARISON_CARDS.length})` },
+          { id: 'flashcards' as const, label: `记忆卡 (${flashcards.length})` },
         ].map((item) => {
-          const Icon = item.icon;
           const active = tab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => switchTab(item.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+              className={`ios-segment-item px-3.5 py-2 text-[13px] font-medium text-center whitespace-nowrap ${
                 active
-                  ? 'bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919]'
-                  : 'bg-[#f7f6f3] dark:bg-[#252523] text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#efeee9] dark:hover:bg-[#2f2f2d]'
+                  ? 'ios-segment-active'
+                  : 'text-[#636366] dark:text-[#aeaeb2]'
               }`}
             >
-              <Icon className="w-4 h-4" />
               {item.label}
             </button>
           );
         })}
       </div>
 
-      {/* Module Filter Bar (for all & compare tabs) */}
+      {/* Module Filter Rail (for all & compare tabs) */}
       {tab !== 'flashcards' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
               type="button"
               onClick={() => handleSelectModule('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+              className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                 moduleFilter === 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#e7e6e0] dark:hover:bg-[#323230]'
+                  ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                  : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
               }`}
             >
               全部章节
@@ -197,13 +193,13 @@ export const FormulasPage: React.FC = () => {
                 key={m.id}
                 type="button"
                 onClick={() => handleSelectModule(m.id)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                   moduleFilter === m.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#e7e6e0] dark:hover:bg-[#323230]'
+                    ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                    : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                 }`}
               >
-                {m.code} · {m.shortTitle}
+                {m.shortTitle}
               </button>
             ))}
           </div>
@@ -211,25 +207,25 @@ export const FormulasPage: React.FC = () => {
           {tab === 'all' && (
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#9b9a97] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="搜索公式名、关键词或 LaTeX，如：泰勒、arctan、分部积分、变限..."
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#e5e4df] dark:border-[#343432] bg-white dark:bg-[#202020] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  placeholder="搜索公式，如：泰勒、arctan、伴随矩阵…"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-[14px] rounded-xl bg-black/[0.06] dark:bg-white/[0.1] border-0 placeholder:text-[#8e8e93] focus:outline-none focus:ring-2 focus:ring-[#007aff]/35"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setOnlyHighFreq((v) => !v)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-medium border transition shrink-0 ${
+                className={`ios-press px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
                   onlyHighFreq
-                    ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-                    : 'border-[#e5e4df] dark:border-[#343432] bg-white dark:bg-[#202020] text-[#5c5a54] dark:text-[#b4b3ae]'
+                    ? 'bg-[#007aff]/14 text-[#007aff] dark:text-[#0a84ff]'
+                    : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
                 }`}
               >
-                仅看数二高频必背
+                仅看必背
               </button>
             </div>
           )}
@@ -238,32 +234,29 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 1: Formula List */}
       {tab === 'all' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredFormulas.map((f) => {
             const saved = flashcardIdSet.has(f.id);
             const op = f.operator ?? '=';
             return (
               <div
                 key={f.id}
-                className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 flex flex-col justify-between gap-3 hover:border-[#d5d4ce] dark:hover:border-[#42423e] transition"
+                className="ios-card p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#c7c6c1]">
-                          {MODULE_MAP[f.moduleId].code}
-                        </span>
-                        <span className="text-[11px] text-[#787774] dark:text-[#9b9a97]">
-                          {f.category}
+                        <span className="text-[11px] font-semibold text-[#8e8e93]">
+                          {MODULE_MAP[f.moduleId].shortTitle} · {f.category}
                         </span>
                         {f.highFreq && (
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#007aff]/12 text-[#007aff] dark:text-[#0a84ff]">
                             必背
                           </span>
                         )}
                       </div>
-                      <h3 className="text-sm font-semibold text-[#1f1f1d] dark:text-white">
+                      <h3 className="text-[15px] font-semibold text-[#1c1c1e] dark:text-white">
                         {f.title}
                       </h3>
                     </div>
@@ -271,38 +264,38 @@ export const FormulasPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleFlashcard(f.id, f.moduleId)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 transition ${
+                      className={`ios-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium shrink-0 transition ${
                         saved
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                          : 'bg-[#f7f6f3] dark:bg-[#2a2a28] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#ecebe7] dark:hover:bg-[#353532]'
+                          ? 'bg-[#007aff]/14 text-[#007aff] dark:text-[#0a84ff]'
+                          : 'bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#636366] dark:text-[#aeaeb2]'
                       }`}
                     >
                       {saved ? (
                         <>
                           <BookmarkCheck className="w-3.5 h-3.5" />
-                          已在卡片
+                          已收藏
                         </>
                       ) : (
                         <>
                           <Bookmark className="w-3.5 h-3.5" />
-                          加入记忆卡
+                          记忆卡
                         </>
                       )}
                     </button>
                   </div>
 
                   {/* Formula display box */}
-                  <div className="rounded-lg bg-[#fbfaf8] dark:bg-[#191919] border border-[#f0efe9] dark:border-[#2a2a28] px-3 py-3 overflow-x-auto text-center">
+                  <div className="rounded-2xl bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 px-3 py-3 overflow-x-auto text-center">
                     <FormulaBlock latex={`${f.lhs} ${op} ${f.rhs}`} displayMode />
                     {f.condition && (
-                      <div className="text-[11px] text-[#787774] dark:text-[#9b9a97] mt-1">
+                      <div className="text-[11px] text-[#8e8e93] mt-1">
                         条件：<FormulaBlock latex={f.condition} />
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="text-xs leading-relaxed text-[#5c5a54] dark:text-[#b8b7b2] bg-[#f7f6f3]/80 dark:bg-[#262624] rounded-lg px-3 py-2">
+                <div className="text-xs leading-relaxed text-[#48484a] dark:text-[#c7c7cc]">
                   <MathText text={f.tip} />
                 </div>
               </div>
@@ -334,11 +327,11 @@ export const FormulasPage: React.FC = () => {
             </div>
           ) : (
             filteredComparisons.map((card) => (
-            <article
-              key={card.id}
-              className="rounded-xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] overflow-hidden"
-            >
-              <div className="px-4 sm:px-5 py-4 border-b border-[#f0efe9] dark:border-[#2c2c2a] flex flex-wrap items-start justify-between gap-2 bg-[#fbfaf8] dark:bg-[#232321]">
+              <article
+                key={card.id}
+                className="ios-card overflow-hidden"
+              >
+                <div className="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#ecebe7] dark:bg-[#323230] text-[#4a4842] dark:text-[#d4d3ce]">
@@ -368,7 +361,7 @@ export const FormulasPage: React.FC = () => {
                   {card.items.map((item, i) => (
                     <div
                       key={i}
-                      className="rounded-xl border border-[#ecebe7] dark:border-[#30302e] bg-[#fdfcfa] dark:bg-[#1a1a18] p-3.5 space-y-2.5"
+                      className="rounded-2xl bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 p-3.5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
@@ -450,7 +443,7 @@ export const FormulasPage: React.FC = () => {
                 </div>
 
                 {/* Occlusion Card */}
-                <div className="rounded-2xl border border-[#e6e5e0] dark:border-[#323230] bg-white dark:bg-[#202020] p-6 sm:p-8 shadow-xs space-y-6">
+                <div className="ios-card p-6 sm:p-8 space-y-6">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#c7c6c1]">
@@ -468,7 +461,7 @@ export const FormulasPage: React.FC = () => {
                   </div>
 
                   {/* Interactive LHS = [Hidden RHS] */}
-                  <div className="rounded-xl bg-[#fbfaf8] dark:bg-[#191919] border border-[#ecebe7] dark:border-[#2e2e2c] p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-center gap-4 min-h-[132px]">
+                  <div className="rounded-2xl bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-center gap-4 min-h-[132px]">
                     <div className="text-lg overflow-x-auto max-w-full">
                       <FormulaBlock
                         latex={`${activeCard.formula.lhs} ${activeCard.formula.operator ?? '='}`}
@@ -488,7 +481,7 @@ export const FormulasPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setRevealed(true)}
-                        className="px-5 py-3.5 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700/70 bg-blue-50/50 dark:bg-blue-950/25 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition cursor-pointer"
+                        className="ios-press px-5 py-3.5 rounded-2xl border-2 border-dashed border-[#007aff]/40 bg-[#007aff]/[0.08] text-[#007aff] dark:text-[#0a84ff] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
                       >
                         <Eye className="w-4 h-4" />
                         点击显示公式右半边
@@ -506,23 +499,23 @@ export const FormulasPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleRateCard('again')}
-                          className="py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-950 transition"
+                          className="ios-press py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-[#ff3b30]/12 text-[#ff3b30] dark:text-[#ff453a] transition"
                         >
-                          忘了（重背）
+                          忘了
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRateCard('fuzzy')}
-                          className="py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-950 transition"
+                          className="ios-press py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-[#ff9500]/14 text-[#b25e00] dark:text-[#ff9f0a] transition"
                         >
-                          模糊（明天再测）
+                          模糊
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRateCard('easy')}
-                          className="py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                          className="ios-press py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-[#34c759] text-white transition"
                         >
-                          记住了（延长间隔）
+                          记住了
                         </button>
                       </div>
                     </div>

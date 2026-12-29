@@ -214,22 +214,27 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
     <div
       aria-label="随手草稿板"
       aria-hidden={!open}
-      className={`fixed inset-x-0 lg:left-64 bottom-0 z-40 transition-transform duration-200 ease-out ${
+      className={`fixed inset-x-0 lg:left-60 bottom-0 z-40 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         open ? 'translate-y-0 pointer-events-auto' : 'translate-y-full pointer-events-none'
       }`}
     >
-      <div className="mx-auto max-w-5xl px-2 sm:px-6">
-        <div className="rounded-t-2xl border border-b-0 border-[#dcdbd5] dark:border-[#363633] bg-white/95 dark:bg-[#1e1e1c]/95 backdrop-blur-md shadow-2xl overflow-hidden pb-safe">
-          {/* Compact Toolbar */}
-          <div className="px-3 py-2 border-b border-[#ecebe7] dark:border-[#2e2e2c] bg-[#f7f6f3]/95 dark:bg-[#252523]/95 flex flex-wrap items-center justify-between gap-2">
+      <div className="mx-auto max-w-4xl px-2 sm:px-6">
+        <div className="rounded-t-[26px] border border-b-0 border-black/[0.08] dark:border-white/[0.12] ios-sheet-glass shadow-[0_-8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_-8px_36px_rgba(0,0,0,0.65)] overflow-hidden pb-safe">
+          {/* Native iOS Sheet Grabber */}
+          <div className="pt-2 pb-1 flex justify-center">
+            <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+          </div>
+
+          {/* Compact iOS Toolbar */}
+          <div className="px-3.5 py-2 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f1f1d] dark:text-white">
-                <PenLine className="w-3.5 h-3.5 text-blue-500" />
-                随手草稿纸
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1c1c1e] dark:text-white">
+                <PenLine className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff]" />
+                草稿纸
               </span>
 
               {/* Pen Colors */}
-              <div className="flex items-center gap-1 pl-1 border-l border-[#e3e2dc] dark:border-[#343432]">
+              <div className="flex items-center gap-1 pl-2 border-l border-black/[0.08] dark:border-white/[0.1]">
                 {PEN_OPTIONS.map((p) => {
                   const active = !eraserMode && penColor === p.key;
                   return (
@@ -240,10 +245,10 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
                         setEraserMode(false);
                         setPenColor(p.key);
                       }}
-                      className={`w-6 h-6 rounded-full flex items-center justify-center transition ${
+                      className={`ios-press w-6 h-6 rounded-full flex items-center justify-center transition ${
                         active
-                          ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-[#252523]'
-                          : 'hover:bg-[#e8e7e2] dark:hover:bg-[#333330]'
+                          ? 'ring-2 ring-[#007aff] dark:ring-[#0a84ff] ring-offset-1 dark:ring-offset-[#1c1c1e]'
+                          : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                       }`}
                       title={p.label}
                       aria-label={p.label}
@@ -254,8 +259,8 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
                 })}
               </div>
 
-              {/* Stroke Width Toggle */}
-              <div className="flex items-center gap-0.5 rounded-lg bg-[#ecebe7] dark:bg-[#30302e] p-0.5">
+              {/* Stroke Width Segmented Toggle */}
+              <div className="ios-segment">
                 {[
                   { w: 2.2, label: '细' },
                   { w: 4.5, label: '粗' },
@@ -267,10 +272,10 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
                       setEraserMode(false);
                       setStrokeWidth(opt.w);
                     }}
-                    className={`px-1.5 py-0.5 rounded text-[11px] font-medium transition ${
+                    className={`ios-segment-item px-2 py-0.5 text-[11px] font-medium ${
                       !eraserMode && strokeWidth === opt.w
-                        ? 'bg-white dark:bg-[#434340] text-[#1f1f1d] dark:text-white shadow-2xs'
-                        : 'text-[#787774]'
+                        ? 'ios-segment-active'
+                        : 'text-[#8e8e93]'
                     }`}
                   >
                     {opt.label}
@@ -282,10 +287,10 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
               <button
                 type="button"
                 onClick={() => setEraserMode((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition ${
+                className={`ios-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
                   eraserMode
-                    ? 'bg-blue-600 text-white'
-                    : 'text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#e8e7e2] dark:hover:bg-[#323230]'
+                    ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
+                    : 'text-[#636366] dark:text-[#aeaeb2] bg-black/[0.05] dark:bg-white/[0.08]'
                 }`}
                 title="橡皮擦"
                 aria-label="橡皮擦"
@@ -300,10 +305,10 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
               <button
                 type="button"
                 onClick={() => setShowGrid((g) => !g)}
-                className={`p-1.5 rounded-lg text-xs transition ${
+                className={`ios-press p-1.5 rounded-full text-xs transition ${
                   showGrid
-                    ? 'bg-[#e8e7e2] dark:bg-[#353532] text-[#1f1f1d] dark:text-white'
-                    : 'text-[#787774] hover:bg-[#ecebe7] dark:hover:bg-[#30302e]'
+                    ? 'bg-[#007aff]/12 text-[#007aff] dark:text-[#0a84ff]'
+                    : 'text-[#8e8e93] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                 }`}
                 title={showGrid ? '隐藏辅助网格' : '显示方格草稿纸'}
                 aria-label="切换网格背景"
@@ -314,7 +319,7 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
                 type="button"
                 onClick={handleUndo}
                 disabled={strokeCount === 0}
-                className="p-1.5 rounded-lg text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#e8e7e2] dark:hover:bg-[#323230] disabled:opacity-35 transition"
+                className="ios-press p-1.5 rounded-full text-[#636366] dark:text-[#aeaeb2] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-30 transition"
                 title="撤销上一笔"
                 aria-label="撤销上一笔"
               >
@@ -324,7 +329,7 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
                 type="button"
                 onClick={handleClear}
                 disabled={strokeCount === 0}
-                className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-35 transition"
+                className="ios-press p-1.5 rounded-full text-[#ff3b30] dark:text-[#ff453a] hover:bg-[#ff3b30]/10 disabled:opacity-30 transition"
                 title="清空草稿纸"
                 aria-label="清空草稿纸"
               >
@@ -333,7 +338,7 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="p-1.5 rounded-lg text-[#5c5a54] dark:text-[#c7c6c1] hover:bg-[#e8e7e2] dark:hover:bg-[#323230] transition"
+                className="ios-press p-1.5 rounded-full text-[#636366] dark:text-[#aeaeb2] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition"
                 title={expanded ? '恢复半屏（方便对照上方题目）' : '展开大演草区'}
                 aria-label="切换草稿板高度"
               >
@@ -342,11 +347,11 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
               <button
                 type="button"
                 onClick={onClose}
-                className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90 transition"
+                className="ios-press ml-1 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white"
                 title="收起草稿纸（笔迹会保留）"
               >
                 <X className="w-3.5 h-3.5" />
-                收起
+                完成
               </button>
             </div>
           </div>

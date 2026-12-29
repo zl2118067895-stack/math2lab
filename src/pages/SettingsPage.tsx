@@ -245,152 +245,153 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1f1d] dark:text-white">
-          同步、备份与偏好设置
+      <section className="space-y-1 px-0.5">
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
+          设置
         </h1>
-        <p className="text-sm text-[#787774] dark:text-[#9b9a97]">
-          纯前端零成本架构：本地 IndexedDB 持久化 + JSON 手动备份 + GitHub 私有 Gist 跨端同步 + 可选 AI 接口直连。
+        <p className="text-[13px] text-[#8e8e93]">
+          外观偏好 · 本地备份 · GitHub Gist 云同步 · AI 助教
         </p>
       </section>
 
       {toast && (
         <div
-          className={`rounded-xl px-4 py-3 text-xs sm:text-sm border ${
+          className={`ios-card px-4 py-3 text-xs sm:text-sm ${
             toast.type === 'ok'
-              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
-              : 'bg-rose-50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
+              ? 'bg-[#34c759]/12 dark:bg-[#30d158]/15 text-[#1b7a32] dark:text-[#63e683]'
+              : 'bg-[#ff3b30]/12 dark:bg-[#ff453a]/15 text-[#c92a22] dark:text-[#ff6961]'
           }`}
         >
           {toast.text}
         </div>
       )}
 
-      {/* 1. Appearance */}
-      <section className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 space-y-3">
-        <h2 className="text-base font-semibold text-[#1f1f1d] dark:text-white">界面外观</h2>
-        <div className="grid grid-cols-3 gap-2.5">
-          {[
-            { id: 'light' as const, label: '浅色专注', icon: Sun },
-            { id: 'dark' as const, label: '深色护眼', icon: Moon },
-            { id: 'system' as const, label: '跟随系统', icon: Monitor },
-          ].map((opt) => {
-            const Icon = opt.icon;
-            const active = theme === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleThemeChange(opt.id)}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition ${
-                  active
-                    ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                    : 'border-[#e5e4df] dark:border-[#343432] text-[#5c5a54] dark:text-[#b4b3ae] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {opt.label}
-              </button>
-            );
-          })}
+      {/* 1. Appearance (iOS Segmented Control) */}
+      <section className="space-y-2">
+        <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">外观</h2>
+        <div className="ios-card p-3.5">
+          <div className="ios-segment w-full grid grid-cols-3">
+            {[
+              { id: 'light' as const, label: '浅色', icon: Sun },
+              { id: 'dark' as const, label: '深色', icon: Moon },
+              { id: 'system' as const, label: '跟随系统', icon: Monitor },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const active = theme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleThemeChange(opt.id)}
+                  className={`ios-segment-item flex items-center justify-center gap-1.5 py-2 text-[13px] font-medium ${
+                    active ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* 2. Local IndexedDB & Manual JSON Backup */}
-      <section className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      <section className="space-y-2">
+        <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">本地存储与备份</h2>
+        <div className="ios-card p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Database className="w-4 h-4 text-blue-500" />
-            <h2 className="text-base font-semibold text-[#1f1f1d] dark:text-white">
-              本地 IndexedDB 存储与手动备份
-            </h2>
+            <Database className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff]" />
+            <span className="text-[15px] font-semibold text-[#1c1c1e] dark:text-white">
+              本地学习数据概览
+            </span>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          {[
-            { label: '小初高热身', v: dbStats.warmup },
-            { label: '数二刷题', v: dbStats.attempts },
-            { label: '视频已看', v: dbStats.videos },
-            { label: '考点进度', v: dbStats.topics },
-            { label: '错题条目', v: dbStats.mistakes },
-            { label: '记忆卡片', v: dbStats.flashcards },
-            { label: '自建笔记', v: dbStats.notes },
-            { label: '导入题目', v: dbStats.customQs },
-          ].map((s) => (
-            <div key={s.label} className="rounded-lg bg-[#f7f6f3] dark:bg-[#262624] p-2.5">
-              <div className="text-base font-bold text-[#1f1f1d] dark:text-white">{s.v}</div>
-              <div className="text-[11px] text-[#787774] dark:text-[#9b9a97]">{s.label}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {[
+              { label: '小初高热身', v: dbStats.warmup },
+              { label: '数二刷题', v: dbStats.attempts },
+              { label: '视频已看', v: dbStats.videos },
+              { label: '考点进度', v: dbStats.topics },
+              { label: '错题条目', v: dbStats.mistakes },
+              { label: '记忆卡片', v: dbStats.flashcards },
+              { label: '自建笔记', v: dbStats.notes },
+              { label: '导入题目', v: dbStats.customQs },
+            ].map((s) => (
+              <div key={s.label} className="rounded-2xl bg-[#f2f2f7] dark:bg-[#2c2c2e] p-2.5">
+                <div className="text-base font-bold tabular-nums text-[#1c1c1e] dark:text-white">{s.v}</div>
+                <div className="text-[11px] text-[#8e8e93]">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex items-center gap-2 text-xs text-[#8e8e93]">
+              <span>拉取模式</span>
+              <div className="ios-segment">
+                <button
+                  type="button"
+                  onClick={() => setSyncMode('merge')}
+                  className={`ios-segment-item px-2.5 py-1 text-xs font-medium ${
+                    syncMode === 'merge' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
+                  }`}
+                >
+                  智能合并
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSyncMode('replace')}
+                  className={`ios-segment-item px-2.5 py-1 text-xs font-medium ${
+                    syncMode === 'replace' ? 'ios-segment-active' : 'text-[#636366] dark:text-[#aeaeb2]'
+                  }`}
+                >
+                  完全覆盖
+                </button>
+              </div>
             </div>
-          ))}
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2 text-xs text-[#5c5a54] dark:text-[#b8b7b2]">
-            <span>导入 / 拉取模式：</span>
-            <button
-              type="button"
-              onClick={() => setSyncMode('merge')}
-              className={`px-2.5 py-1 rounded-md border ${
-                syncMode === 'merge'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
-                  : 'border-[#e5e4df] dark:border-[#343432]'
-              }`}
-            >
-              智能合并
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyncMode('replace')}
-              className={`px-2.5 py-1 rounded-md border ${
-                syncMode === 'replace'
-                  ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-medium'
-                  : 'border-[#e5e4df] dark:border-[#343432]'
-              }`}
-            >
-              完全覆盖
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90"
-            >
-              <Download className="w-3.5 h-3.5" />
-              一键导出全部数据 (JSON)
-            </button>
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => backupInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-[#e5e4df] dark:border-[#343432] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              一键导入恢复
-            </button>
-            <input
-              ref={backupInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              onChange={(e) => {
-                handleImportBackup(e.target.files?.[0] ?? null);
-                e.target.value = '';
-              }}
-            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleExportBackup}
+                className="ios-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white"
+              >
+                <Download className="w-3.5 h-3.5" />
+                导出 JSON
+              </button>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => backupInputRef.current?.click()}
+                className="ios-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1c1c1e] dark:text-white"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                导入恢复
+              </button>
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  handleImportBackup(e.target.files?.[0] ?? null);
+                  e.target.value = '';
+                }}
+              />
+            </div>
           </div>
         </div>
       </section>
 
       {/* 3. GitHub Gist Zero-Cost Cloud Sync */}
-      <section className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 space-y-4">
+      <section className="space-y-2">
+        <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">Windows ↔ iPhone 云同步</h2>
+        <div className="ios-card p-5 space-y-4">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-[#1f1f1d] dark:text-white flex items-center gap-2">
-              <CloudUpload className="w-4 h-4 text-blue-500" />
+              <CloudUpload className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff] shrink-0" />
               GitHub Gist 零成本云同步（Windows ↔ iPhone）
             </h2>
             {gist.lastSyncAt && (
@@ -474,7 +475,7 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => updateGistField({ autoSync: e.target.checked })}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5.5 bg-[#dcdbd4] dark:bg-[#3a3a37] rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
+              <div className="w-10 h-5.5 bg-[#d1d1d6] dark:bg-[#3a3a3c] rounded-full peer peer-checked:bg-[#34c759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
             </label>
           </div>
 
@@ -532,21 +533,21 @@ export const SettingsPage: React.FC = () => {
               ✓ 输入内容已实时双写保存到本机（localStorage + IndexedDB），切后台或重启 App 不会丢失。
             </div>
           )}
-          <div className="text-[11px] text-[#787774] dark:text-[#9b9a97] leading-relaxed">
+          <div className="text-[11px] text-[#8e8e93] leading-relaxed">
             iPhone 注意：请勿在 Safari「无痕浏览」模式下填写，且 Safari 浏览器与「主屏幕桌面图标」的本地数据彼此独立——请固定从桌面图标进入填写一次即可长期保留。
           </div>
+        </div>
         </div>
       </section>
 
       {/* 4. AI Step Tutor Config */}
-      <section
-        id="ai"
-        className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-5 space-y-4"
-      >
+      <section id="ai" className="space-y-2">
+        <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">AI 分步答疑（可选）</h2>
+        <div className="ios-card p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-[#1f1f1d] dark:text-white flex items-center gap-2">
-              <Bot className="w-4 h-4 text-blue-500" />
+              <Bot className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff] shrink-0" />
               AI 分步答疑接口（纯前端直连 · 默认关闭）
             </h2>
             <p className="text-xs text-[#787774] dark:text-[#9b9a97]">
@@ -560,7 +561,7 @@ export const SettingsPage: React.FC = () => {
               onChange={(e) => updateAiField({ enabled: e.target.checked })}
               className="sr-only peer"
             />
-            <div className="w-10 h-5.5 bg-[#dcdbd4] dark:bg-[#3a3a37] rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
+            <div className="w-10 h-5.5 bg-[#d1d1d6] dark:bg-[#3a3a3c] rounded-full peer peer-checked:bg-[#34c759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:shadow-sm after:rounded-full after:h-4.5 after:w-4.5 after:transition-all peer-checked:after:translate-x-4.5" />
           </label>
         </div>
 
@@ -660,10 +661,11 @@ export const SettingsPage: React.FC = () => {
             隐私承诺：GitHub Token 与 AI API Key 均不会包含在 JSON 导出或 Gist 同步内容中，仅存于你当前设备的浏览器本地。
           </span>
         </div>
+        </div>
       </section>
 
       {/* 5. iPhone PWA Install Tip */}
-      <section className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-[#fbfaf8] dark:bg-[#202020] p-5 flex items-start gap-3">
+      <section className="ios-card p-5 flex items-start gap-3">
         <Smartphone className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
         <div className="space-y-1 text-xs text-[#5c5a54] dark:text-[#b8b7b2] leading-relaxed">
           <div className="text-sm font-semibold text-[#1f1f1d] dark:text-white">
