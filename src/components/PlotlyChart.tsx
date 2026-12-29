@@ -44,6 +44,9 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = ({
       title: { font: { color: textColor, size: 12 } },
     };
 
+    const isCompact = el.clientWidth > 0 && el.clientWidth < 520;
+    const is3d = Boolean(layout?.scene);
+
     const mergedLayout: Partial<Layout> = {
       autosize: true,
       height,
@@ -52,14 +55,17 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = ({
       font: {
         family: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
         color: textColor,
-        size: 12,
+        size: isCompact ? 11 : 12,
       },
-      margin: { t: 28, r: 18, b: 40, l: 44 },
+      margin: is3d
+        ? { t: 10, r: 10, b: 64, l: 10 }
+        : { t: 18, r: 14, b: 68, l: 42 },
       legend: {
         orientation: 'h',
-        y: 1.09,
+        y: is3d ? -0.02 : -0.22,
+        yanchor: 'top',
         x: 0,
-        font: { size: 11, color: textColor },
+        font: { size: isCompact ? 10 : 11, color: textColor },
         bgcolor: 'rgba(0,0,0,0)',
       },
       ...layout,
@@ -103,6 +109,7 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = ({
     const config: Partial<Config> = {
       responsive: true,
       displaylogo: false,
+      displayModeBar: isCompact ? false : 'hover',
       modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d', 'toImage'],
     };
 

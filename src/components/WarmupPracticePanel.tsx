@@ -9,6 +9,7 @@ import {
   Compass,
   Flame,
   Lightbulb,
+  PenLine,
   Shuffle,
   Sparkles,
   Trophy,
@@ -32,7 +33,13 @@ import { MathText } from './MathText';
 
 const STAGES: WarmupStage[] = ['elementary', 'middle', 'high'];
 
-export const WarmupPracticePanel: React.FC = () => {
+interface WarmupPracticePanelProps {
+  onOpenScratchpad?: () => void;
+}
+
+export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
+  onOpenScratchpad,
+}) => {
   const [stage, setStage] = useState<WarmupStage>('elementary');
   const [mode, setMode] = useState<'curated' | 'infinite'>('curated');
   const [solvedIds, setSolvedIds] = useState<string[]>(() =>
@@ -323,12 +330,24 @@ export const WarmupPracticePanel: React.FC = () => {
               {activeQuestion.category}
             </span>
           </div>
-          {mode === 'curated' && solvedSet.has(activeQuestion.id) && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              已通关
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {mode === 'curated' && solvedSet.has(activeQuestion.id) && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                已通关
+              </span>
+            )}
+            {onOpenScratchpad && (
+              <button
+                type="button"
+                onClick={onOpenScratchpad}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border bg-[#f7f6f3] dark:bg-[#2a2a28] text-[#4a4842] dark:text-[#d4d3ce] border-[#e5e4df] dark:border-[#343432] hover:border-blue-400 transition"
+              >
+                <PenLine className="w-3 h-3" />
+                草稿纸
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="space-y-3">

@@ -289,7 +289,18 @@ export async function restoreBackupPayload(
     }
 
     if (data.studyGoal) {
-      await setSetting<StudyGoalConfig>('studyGoal', data.studyGoal);
+      if (mode === 'replace') {
+        await setSetting<StudyGoalConfig>('studyGoal', data.studyGoal);
+      } else {
+        const localGoal = await getSetting<StudyGoalConfig | undefined>('studyGoal', undefined);
+        const incomingTime = data.studyGoal.updatedAt || validated.exportedAt;
+        if (!localGoal || !localGoal.updatedAt || isNewerIso(incomingTime, localGoal.updatedAt)) {
+          await setSetting<StudyGoalConfig>('studyGoal', {
+            ...data.studyGoal,
+            updatedAt: incomingTime,
+          });
+        }
+      }
     }
   } finally {
     isApplyingRemoteRestore = false;
@@ -573,7 +584,7 @@ export function parseAndValidateQuestionImport(raw: unknown): CustomQuestionReco
     const q = item as Record<string, unknown>;
     const moduleId = String(q.moduleId ?? 'm1');
     if (!VALID_MODULES.has(moduleId)) {
-      throw new Error(`第 ${idx + 1} 题 moduleId 无效（仅支持 m0 ~ m5，禁止非数二章节）`);
+      throw new Error(`第 ${idx + 1} 题 moduleId 无效（仅支持 m0 ~ m6 高数与线代章节，禁止非数二章节）`);
     }
     const stem = String(q.stem ?? '').trim();
     if (!stem) {

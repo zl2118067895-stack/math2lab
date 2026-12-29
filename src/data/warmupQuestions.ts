@@ -253,9 +253,10 @@ export function generateRandomWarmupQuestion(stage: WarmupStage): WarmupQuestion
   if (stage === 'middle') {
     const kind = randInt(0, 3);
     if (kind === 0) {
-      const r1 = randInt(-4, 5);
-      let r2 = randInt(-4, 5);
-      if (r2 === r1) r2 = r1 + 1;
+      const nonZeroRoots = [-4, -3, -2, -1, 1, 2, 3, 4, 5];
+      const r1 = nonZeroRoots[randInt(0, nonZeroRoots.length - 1)];
+      let r2 = nonZeroRoots[randInt(0, nonZeroRoots.length - 1)];
+      if (r2 === r1) r2 = r1 === 5 ? -1 : r1 + 1 === 0 ? 1 : r1 + 1;
       const b = -(r1 + r2);
       const c = r1 * r2;
       const bStr = b === 0 ? '' : b > 0 ? (b === 1 ? '+ x' : `+ ${b}x`) : b === -1 ? '- x' : `- ${-b}x`;

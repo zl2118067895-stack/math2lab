@@ -384,6 +384,7 @@ export function getStudyGoalSync(): StudyGoalConfig {
       typeof saved.pomodoroMinutes === 'number' && saved.pomodoroMinutes >= 5
         ? saved.pomodoroMinutes
         : DEFAULT_STUDY_GOAL.pomodoroMinutes,
+    updatedAt: saved.updatedAt,
   };
 }
 
@@ -400,11 +401,15 @@ export async function getStudyGoal(): Promise<StudyGoalConfig> {
       typeof saved.pomodoroMinutes === 'number' && saved.pomodoroMinutes >= 5
         ? saved.pomodoroMinutes
         : DEFAULT_STUDY_GOAL.pomodoroMinutes,
+    updatedAt: saved.updatedAt,
   };
 }
 
 export async function saveStudyGoal(goal: StudyGoalConfig): Promise<void> {
-  await setSetting('studyGoal', goal);
+  await setSetting('studyGoal', {
+    ...goal,
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 export const DEFAULT_GIST_CONFIG: GistConfig = {

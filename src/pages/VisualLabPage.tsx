@@ -315,7 +315,7 @@ export const VisualLabPage: React.FC = () => {
 
     const layout: Partial<Layout> = {
       shapes,
-      margin: { t: 36, r: 18, b: 36, l: 48 },
+      margin: { t: 16, r: 16, b: 78, l: 46 },
       xaxis: { domain: [0, 1], range: cur.range, anchor: 'y', showticklabels: false },
       yaxis: { domain: [0.69, 1], title: { text: 'f(x)' } },
       xaxis2: { domain: [0, 1], range: cur.range, anchor: 'y2', showticklabels: false },
@@ -467,9 +467,9 @@ export const VisualLabPage: React.FC = () => {
     ];
 
     const layout: Partial<Layout> = {
-      margin: { t: 10, r: 10, b: 10, l: 10 },
+      margin: { t: 10, r: 10, b: 70, l: 10 },
       scene: {
-        camera: { eye: { x: 1.55, y: 1.45, z: 1.05 } },
+        camera: { eye: { x: 1.9, y: 1.8, z: 1.35 } },
       },
     };
 

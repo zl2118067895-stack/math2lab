@@ -63,6 +63,7 @@ export const PracticePage: React.FC = () => {
 
   const [tab, setTab] = useState<PracticeTab>(initialTab);
   const [moduleFilter, setModuleFilter] = useState<ModuleId | 'all'>(initialModule);
+  const [mistakeModuleFilter, setMistakeModuleFilter] = useState<ModuleId | 'all'>('all');
   const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
   const [tagFilter, setTagFilter] = useState<MistakeTag | 'all'>('all');
   const [showResolved, setShowResolved] = useState(false);
@@ -150,12 +151,12 @@ export const PracticePage: React.FC = () => {
       .filter((m) => {
         if (!questionById.has(m.questionId)) return false;
         if (!showResolved && m.resolved) return false;
-        if (moduleFilter !== 'all' && m.moduleId !== moduleFilter) return false;
+        if (mistakeModuleFilter !== 'all' && m.moduleId !== mistakeModuleFilter) return false;
         if (tagFilter !== 'all' && !m.tags.includes(tagFilter)) return false;
         return true;
       })
       .sort((a, b) => new Date(a.nextReviewAt).getTime() - new Date(b.nextReviewAt).getTime());
-  }, [mistakes, questionById, showResolved, moduleFilter, tagFilter]);
+  }, [mistakes, questionById, showResolved, mistakeModuleFilter, tagFilter]);
 
   const resetQuestionUi = () => {
     setSelectedOption(null);
@@ -285,7 +286,9 @@ export const PracticePage: React.FC = () => {
       </div>
 
       {/* ================= TAB 0: K-12 FOUNDATION WARMUP ================= */}
-      {tab === 'warmup' && <WarmupPracticePanel />}
+      {tab === 'warmup' && (
+        <WarmupPracticePanel onOpenScratchpad={() => setScratchpadOpen((v) => !v)} />
+      )}
 
       {/* ================= TAB 1: STEP-BY-STEP PRACTICE ================= */}
       {tab === 'practice' && (
@@ -423,7 +426,21 @@ export const PracticePage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <span className="text-xs text-[#9b9a97]">{activeQuestion.source}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#9b9a97]">{activeQuestion.source}</span>
+                    <button
+                      type="button"
+                      onClick={() => setScratchpadOpen((v) => !v)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition ${
+                        scratchpadOpen
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-[#f7f6f3] dark:bg-[#2a2a28] text-[#4a4842] dark:text-[#d4d3ce] border-[#e5e4df] dark:border-[#343432] hover:border-blue-400'
+                      }`}
+                    >
+                      <PenLine className="w-3 h-3" />
+                      {scratchpadOpen ? '收起草稿' : '草稿纸'}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -742,9 +759,23 @@ export const PracticePage: React.FC = () => {
                     {formatRelativeDue(activeReviewMistake.nextReviewAt)} · 累计错 {activeReviewMistake.wrongCount} 次
                   </span>
                 </div>
-                <span className="text-xs text-[#787774]">
-                  {getStageLabel(activeReviewMistake.reviewStage)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#787774]">
+                    {getStageLabel(activeReviewMistake.reviewStage)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setScratchpadOpen((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition ${
+                      scratchpadOpen
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-[#f7f6f3] dark:bg-[#2a2a28] text-[#4a4842] dark:text-[#d4d3ce] border-[#e5e4df] dark:border-[#343432] hover:border-blue-400'
+                    }`}
+                  >
+                    <PenLine className="w-3 h-3" />
+                    {scratchpadOpen ? '收起草稿' : '草稿纸'}
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-2.5">
@@ -834,7 +865,7 @@ export const PracticePage: React.FC = () => {
                     await reviewMistake(activeReviewMistake.questionId, false);
                     setReviewShowHints(false);
                     setReviewShowSol(false);
-                    setReviewIdx((p) => p + 1);
+                    setReviewIdx(0);
                   }}
                   className="py-2.5 px-4 rounded-xl text-sm font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 transition inline-flex items-center justify-center gap-1.5"
                 >
@@ -863,6 +894,41 @@ export const PracticePage: React.FC = () => {
       {/* ================= TAB 3: FULL MISTAKE BOOK ================= */}
       {tab === 'mistakes' && (
         <div className="space-y-4">
+          {/* Independent Module Filter for Mistake Book */}
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMistakeModuleFilter('all')}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                mistakeModuleFilter === 'all'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+              }`}
+            >
+              全部章节
+            </button>
+            {SYLLABUS_MODULES.map((m) => {
+              const count = mistakes.filter(
+                (item) => item.moduleId === m.id && (showResolved || !item.resolved)
+              ).length;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMistakeModuleFilter(m.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                    mistakeModuleFilter === m.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-[#f1f0ec] dark:bg-[#282826] text-[#5c5a54] dark:text-[#b4b3ae]'
+                  }`}
+                >
+                  {m.shortTitle}
+                  {count > 0 ? ` (${count})` : ''}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               <button
@@ -1005,20 +1071,6 @@ export const PracticePage: React.FC = () => {
             </div>
           )}
         </div>
-      )}
-
-      {/* Floating Quick-Open Scratchpad Button (always reachable while scrolling) */}
-      {!scratchpadOpen && (
-        <button
-          type="button"
-          onClick={() => setScratchpadOpen(true)}
-          className="fixed right-4 bottom-20 lg:bottom-6 z-30 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold bg-[#1f1f1d] dark:bg-blue-600 text-white shadow-lg hover:opacity-95 active:scale-95 transition"
-          aria-label="打开随手草稿纸"
-          title="打开随手草稿纸"
-        >
-          <PenLine className="w-4 h-4" />
-          <span>草稿纸</span>
-        </button>
       )}
 
       {/* Collapsible Touch/Mouse Scratchpad Canvas */}

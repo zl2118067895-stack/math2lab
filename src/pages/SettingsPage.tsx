@@ -195,7 +195,7 @@ export const SettingsPage: React.FC = () => {
       const cloudTime = new Date(res.cloudExportedAt).toLocaleString();
       setToast({
         type: 'ok',
-        text: `已从云端拉取并${syncMode === 'merge' ? '智能合并' : '完全覆盖'}（云端保存于 ${cloudTime}）：小初高热身 ${res.counts.warmupSolvedIds}、高数刷题 ${res.counts.attempts}、视频已看 ${res.counts.videoProgress}、考点 ${res.counts.topicProgress}、错题 ${res.counts.mistakes}、记忆卡 ${res.counts.flashcards}、笔记 ${res.counts.customNotes}。`,
+        text: `已从云端拉取并${syncMode === 'merge' ? '智能合并' : '完全覆盖'}（云端保存于 ${cloudTime}）：小初高热身 ${res.counts.warmupSolvedIds}、数二刷题 ${res.counts.attempts}、视频已看 ${res.counts.videoProgress}、考点 ${res.counts.topicProgress}、错题 ${res.counts.mistakes}、记忆卡 ${res.counts.flashcards}、笔记 ${res.counts.customNotes}。`,
       });
     } catch (err) {
       setToast({ type: 'err', text: err instanceof Error ? err.message : '拉取失败' });
@@ -310,7 +310,7 @@ export const SettingsPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           {[
             { label: '小初高热身', v: dbStats.warmup },
-            { label: '高数刷题', v: dbStats.attempts },
+            { label: '数二刷题', v: dbStats.attempts },
             { label: '视频已看', v: dbStats.videos },
             { label: '考点进度', v: dbStats.topics },
             { label: '错题条目', v: dbStats.mistakes },

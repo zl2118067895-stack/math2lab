@@ -12,6 +12,7 @@ import {
   Play,
   PlayCircle,
   RefreshCw,
+  RotateCcw,
   Settings,
   Sun,
   Timer,
@@ -38,7 +39,14 @@ function applyThemeToDom(mode: ThemeMode) {
 
 export const Layout: React.FC = () => {
   const location = useLocation();
-  const { mode: timerMode, secondsLeft, running: timerRunning, toggle: toggleTimer } = useStudyTimer();
+  const {
+    mode: timerMode,
+    secondsLeft,
+    running: timerRunning,
+    isSessionActive: timerVisible,
+    toggle: toggleTimer,
+    reset: resetTimer,
+  } = useStudyTimer();
   const [theme, setTheme] = useState<ThemeMode>('system');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [syncStatus, setSyncStatus] = useState<SyncStatusState>({ state: 'idle' });
@@ -199,21 +207,47 @@ export const Layout: React.FC = () => {
         </nav>
 
         <div className="p-3 border-t border-[#eae9e5] dark:border-[#2c2c2a] space-y-2">
-          {timerRunning && (
-            <button
-              type="button"
-              onClick={toggleTimer}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 hover:opacity-90 transition"
-              title="点击暂停或继续番茄钟"
+          {timerVisible && (
+            <div
+              className={`w-full flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+                timerRunning
+                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/60'
+                  : 'bg-amber-50 dark:bg-amber-950/35 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
+              }`}
             >
-              <span className="flex items-center gap-1.5 tabular-nums">
+              <button
+                type="button"
+                onClick={toggleTimer}
+                className="flex-1 flex items-center gap-1.5 tabular-nums text-left hover:opacity-85 transition min-w-0"
+                title={timerRunning ? '点击暂停番茄钟' : '点击继续番茄钟'}
+              >
                 <Timer className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  {timerMode === 'focus' ? '专注中' : '休息中'} {formatTimerClock(secondsLeft)}
+                <span className="truncate">
+                  {timerRunning
+                    ? timerMode === 'focus'
+                      ? '专注中'
+                      : '休息中'
+                    : '已暂停'}{' '}
+                  {formatTimerClock(secondsLeft)}
                 </span>
-              </span>
-              <Pause className="w-3 h-3 shrink-0" />
-            </button>
+                {timerRunning ? (
+                  <Pause className="w-3 h-3 shrink-0 ml-auto" />
+                ) : (
+                  <Play className="w-3 h-3 shrink-0 ml-auto" />
+                )}
+              </button>
+              {!timerRunning && (
+                <button
+                  type="button"
+                  onClick={resetTimer}
+                  className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-900/50 shrink-0"
+                  title="重置并关闭番茄条"
+                  aria-label="重置并关闭番茄条"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           )}
           {isOffline && (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs">
@@ -290,12 +324,17 @@ export const Layout: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-1">
-              {timerRunning && (
+              {timerVisible && (
                 <button
                   type="button"
                   onClick={toggleTimer}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold tabular-nums bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 mr-0.5"
-                  aria-label="暂停番茄钟"
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold tabular-nums border mr-0.5 transition ${
+                    timerRunning
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/60'
+                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
+                  }`}
+                  aria-label={timerRunning ? '暂停番茄钟' : '继续番茄钟'}
+                  title={timerRunning ? '点击暂停番茄钟' : '点击继续番茄钟'}
                 >
                   <Timer className="w-3 h-3" />
                   <span>{formatTimerClock(secondsLeft)}</span>

@@ -638,7 +638,10 @@ export const ImportCenterPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => db.customQuestions.delete(q.id)}
+                      onClick={async () => {
+                        await db.customQuestions.delete(q.id);
+                        notifyLocalChange();
+                      }}
                       className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 shrink-0"
                       aria-label="删除自定义题目"
                     >

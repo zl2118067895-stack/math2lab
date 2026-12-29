@@ -65,6 +65,7 @@ interface StudyTimerContextValue {
   mode: TimerMode;
   secondsLeft: number;
   running: boolean;
+  isSessionActive: boolean;
   justFinished: TimerMode | null;
   dismissFinished: () => void;
   start: () => void;
@@ -87,14 +88,17 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const endTimeRef = useRef<number | null>(null);
   const modeRef = useRef<TimerMode>(mode);
   const goalRef = useRef<StudyGoalConfig>(goal);
+  const hasInteractedRef = useRef<boolean>(false);
   modeRef.current = mode;
   goalRef.current = goal;
 
-  // Hydrate from IndexedDB on initial mount
+  // Hydrate from IndexedDB on initial mount (never overwrite once user interacts)
   useEffect(() => {
     getStudyGoal().then((loaded) => {
       setGoal(loaded);
-      setSecondsLeft((prev) => (running ? prev : loaded.pomodoroMinutes * 60));
+      if (!hasInteractedRef.current) {
+        setSecondsLeft(loaded.pomodoroMinutes * 60);
+      }
     });
   }, []);
 
@@ -190,6 +194,7 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, []);
 
   const start = useCallback(() => {
+    hasInteractedRef.current = true;
     setJustFinished(null);
     setSecondsLeft((prev) => {
       const next = prev <= 0 ? (modeRef.current === 'focus' ? goalRef.current.pomodoroMinutes * 60 : BREAK_MINUTES * 60) : prev;
@@ -200,6 +205,7 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, []);
 
   const pause = useCallback(() => {
+    hasInteractedRef.current = true;
     if (endTimeRef.current !== null) {
       const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
       setSecondsLeft(remaining);
@@ -214,13 +220,16 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [running, pause, start]);
 
   const reset = useCallback(() => {
+    hasInteractedRef.current = true;
     endTimeRef.current = null;
     setRunning(false);
     setJustFinished(null);
-    setSecondsLeft(modeRef.current === 'focus' ? goalRef.current.pomodoroMinutes * 60 : BREAK_MINUTES * 60);
+    setMode('focus');
+    setSecondsLeft(goalRef.current.pomodoroMinutes * 60);
   }, []);
 
   const switchMode = useCallback((nextMode: TimerMode) => {
+    hasInteractedRef.current = true;
     endTimeRef.current = null;
     setRunning(false);
     setJustFinished(null);
@@ -230,6 +239,7 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const selectFocusMinutes = useCallback(
     async (minutes: number) => {
+      hasInteractedRef.current = true;
       await updateGoal({ pomodoroMinutes: minutes });
       if (!running) {
         setMode('focus');
@@ -241,6 +251,8 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   const dismissFinished = useCallback(() => setJustFinished(null), []);
+  const isSessionActive =
+    running || mode === 'break' || secondsLeft < goal.pomodoroMinutes * 60;
 
   return (
     <StudyTimerContext.Provider
@@ -250,6 +262,7 @@ export const StudyTimerProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         mode,
         secondsLeft,
         running,
+        isSessionActive,
         justFinished,
         dismissFinished,
         start,

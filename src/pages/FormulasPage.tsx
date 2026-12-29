@@ -13,7 +13,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import { db, rateFlashcard, toggleFlashcard } from '../db/database';
+import { db, notifyLocalChange, rateFlashcard, toggleFlashcard } from '../db/database';
 import { COMPARISON_CARDS, FORMULAS } from '../data/formulas';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { FormulaBlock, MathText } from '../components/MathText';
@@ -99,6 +99,7 @@ export const FormulasPage: React.FC = () => {
         addedAt: now,
       }))
     );
+    notifyLocalChange();
     setCardIndex(0);
     setRevealed(false);
   };

@@ -153,6 +153,7 @@ export interface StudyGoalConfig {
   examDate: string; // YYYY-MM-DD
   dailyTarget: number;
   pomodoroMinutes: number;
+  updatedAt?: string;
 }
 
 export interface VideoLesson {

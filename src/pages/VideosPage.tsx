@@ -309,12 +309,16 @@ export const VideosPage: React.FC = () => {
                         断网期间你可以照常使用本站内置的公式遮挡卡片、题库和动态高数实验！
                       </p>
                     </div>
+                  ) : addModalOpen ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white/60 text-xs">
+                      正在打开添加课程弹窗…
+                    </div>
                   ) : activeVideo.youtubeId ? (
                     <iframe
                       key={activeVideo.youtubeId}
                       src={embedSrc}
                       title={activeVideo.title}
-                      className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
+                      className="absolute inset-0 w-full h-full border-0"
                       allowFullScreen
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     />
@@ -323,7 +327,7 @@ export const VideosPage: React.FC = () => {
                       key={`${activeVideo.bvid}-${activeVideo.page ?? 1}`}
                       src={embedSrc}
                       title={activeVideo.title}
-                      className={`absolute inset-0 w-full h-full border-0 ${addModalOpen ? 'invisible' : ''}`}
+                      className="absolute inset-0 w-full h-full border-0"
                       scrolling="no"
                       allowFullScreen
                       referrerPolicy="no-referrer"

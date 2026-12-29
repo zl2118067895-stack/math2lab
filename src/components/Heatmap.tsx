@@ -13,7 +13,7 @@ export const Heatmap: React.FC<HeatmapProps> = ({ records, weeks = 12 }) => {
     for (const r of records) {
       map.set(
         r.date,
-        r.questionsAnswered + r.mistakesReviewed + r.flashcardsReviewed
+        r.questionsAnswered + r.mistakesReviewed + r.flashcardsReviewed + (r.pomodorosCompleted ?? 0)
       );
     }
 
