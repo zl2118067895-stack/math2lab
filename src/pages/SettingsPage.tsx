@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import {
   Bot,
   Check,
@@ -52,7 +52,7 @@ const AI_PRESETS = [
 ];
 
 export const SettingsPage: React.FC = () => {
-  const [theme, setTheme] = useState<ThemeMode>('system');
+  const [theme, setTheme] = useState<ThemeMode>(() => getSettingSync<ThemeMode>('theme', 'system'));
   const [gist, setGist] = useState<GistConfig>(() => getGistConfigSync());
   const [ai, setAi] = useState<AiConfig>(() => getAiConfigSync());
 
@@ -82,7 +82,7 @@ export const SettingsPage: React.FC = () => {
 
   const backupInputRef = useRef<HTMLInputElement>(null);
 
-  const dbStats = useLiveQuery(async () => {
+  const dbStats = useCachedLiveQuery('settingsDbStats', async () => {
     const [topics, attempts, mistakes, flashcards, notes, customQs, videos, warmupRec] =
       await Promise.all([
         db.topicProgress.count(),

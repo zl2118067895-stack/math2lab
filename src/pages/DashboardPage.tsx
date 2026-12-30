@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useIosNavigate } from '../utils/iosTransition';
-import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
   BookOpen,
@@ -14,6 +13,7 @@ import {
   Target,
 } from 'lucide-react';
 import { db, getSettingSync, setTopicProgress } from '../db/database';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import { ALL_TOPICS, MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { SEED_QUESTIONS } from '../data/seedQuestions';
 import { WARMUP_QUESTIONS } from '../data/warmupQuestions';
@@ -34,14 +34,15 @@ const CONFIDENCE_OPTIONS: { level: 0 | 1 | 2 | 3; label: string; activeStyle: st
 export const DashboardPage: React.FC = () => {
   const navigate = useIosNavigate();
   const [expandedModule, setExpandedModule] = useState<ModuleId | null>('m0');
+  const [poppedTopicKey, setPoppedTopicKey] = useState<string | null>(null);
 
-  const topicProgressList = useLiveQuery(() => db.topicProgress.toArray(), [], []);
-  const attemptsList = useLiveQuery(() => db.attempts.toArray(), [], []);
-  const mistakesList = useLiveQuery(() => db.mistakes.toArray(), [], []);
-  const flashcardsList = useLiveQuery(() => db.flashcards.toArray(), [], []);
-  const dailyActivityList = useLiveQuery(() => db.dailyActivity.toArray(), [], []);
-  const customQuestionsCount = useLiveQuery(() => db.customQuestions.count(), [], 0);
-  const warmupSettingRec = useLiveQuery(() => db.settings.get('warmupSolvedIds'), []);
+  const topicProgressList = useCachedLiveQuery('topicProgress', () => db.topicProgress.toArray(), [], []);
+  const attemptsList = useCachedLiveQuery('attempts', () => db.attempts.toArray(), [], []);
+  const mistakesList = useCachedLiveQuery('mistakes', () => db.mistakes.toArray(), [], []);
+  const flashcardsList = useCachedLiveQuery('flashcards', () => db.flashcards.toArray(), [], []);
+  const dailyActivityList = useCachedLiveQuery('dailyActivity', () => db.dailyActivity.toArray(), [], []);
+  const customQuestionsCount = useCachedLiveQuery('customQuestionsCount', () => db.customQuestions.count(), [], 0);
+  const warmupSettingRec = useCachedLiveQuery('warmupSettingRec', () => db.settings.get('warmupSolvedIds'), [], undefined);
 
   const warmupSolvedCount = useMemo(() => {
     let list: string[] = [];
@@ -374,28 +375,35 @@ export const DashboardPage: React.FC = () => {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                {CONFIDENCE_OPTIONS.map((opt) => (
-                                  <button
-                                    key={opt.level}
-                                    type="button"
-                                    onClick={async () => {
-                                      await setTopicProgress(topic.id, mod.id, opt.level);
-                                      showIosToast(
-                                        opt.level >= 2
-                                          ? `已标记为「${opt.label}」`
-                                          : `已更新为「${opt.label}」`,
-                                        opt.level >= 2 ? 'success' : 'info'
-                                      );
-                                    }}
-                                    className={`ios-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
-                                      conf === opt.level
-                                        ? `${opt.activeStyle} ios-pop`
-                                        : 'text-[#8e8e93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                                    }`}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                ))}
+                                {CONFIDENCE_OPTIONS.map((opt) => {
+                                  const key = `${topic.id}-${opt.level}`;
+                                  return (
+                                    <button
+                                      key={opt.level}
+                                      type="button"
+                                      onClick={async () => {
+                                        setPoppedTopicKey(key);
+                                        window.setTimeout(() => {
+                                          setPoppedTopicKey((cur) => (cur === key ? null : cur));
+                                        }, 340);
+                                        await setTopicProgress(topic.id, mod.id, opt.level);
+                                        showIosToast(
+                                          opt.level >= 2
+                                            ? `已标记为「${opt.label}」`
+                                            : `已更新为「${opt.label}」`,
+                                          opt.level >= 2 ? 'success' : 'info'
+                                        );
+                                      }}
+                                      className={`ios-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                                        conf === opt.level
+                                          ? `${opt.activeStyle} ${poppedTopicKey === key ? 'ios-pop' : ''}`
+                                          : 'text-[#8e8e93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
                               </div>
                             </div>
 

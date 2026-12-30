@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import {
   AlertCircle,
   Bookmark,
@@ -53,7 +53,7 @@ export const FormulasPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  const flashcards = useLiveQuery(() => db.flashcards.toArray(), [], []);
+  const flashcards = useCachedLiveQuery('flashcards', () => db.flashcards.toArray(), [], []);
 
   const flashcardIdSet = useMemo(
     () => new Set(flashcards.map((f) => f.formulaId)),
@@ -296,7 +296,7 @@ export const FormulasPage: React.FC = () => {
             return (
               <div
                 key={f.id}
-                className="ios-card ios-cv-card p-4 flex flex-col justify-between gap-3"
+                className="ios-card p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -386,7 +386,7 @@ export const FormulasPage: React.FC = () => {
             filteredComparisons.map((card) => (
               <article
                 key={card.id}
-                className="ios-card ios-cv-tall overflow-hidden"
+                className="ios-card overflow-hidden"
               >
                 <div className="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">

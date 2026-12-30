@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useIosNavigate } from '../utils/iosTransition';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import {
   BookOpen,
   CheckCircle2,
@@ -65,8 +65,8 @@ export const VideosPage: React.FC = () => {
     };
   }, []);
 
-  const customVideos = useLiveQuery(() => db.customVideos.toArray(), [], []);
-  const videoProgressList = useLiveQuery(() => db.videoProgress.toArray(), [], []);
+  const customVideos = useCachedLiveQuery('customVideos', () => db.customVideos.toArray(), [], []);
+  const videoProgressList = useCachedLiveQuery('videoProgress', () => db.videoProgress.toArray(), [], []);
 
   const progressMap = useMemo(() => {
     const m = new Map<string, { watched: boolean; note: string }>();

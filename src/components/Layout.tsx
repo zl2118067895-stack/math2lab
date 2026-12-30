@@ -19,7 +19,7 @@ import {
   Timer,
   WifiOff,
 } from 'lucide-react';
-import { db, getThemeSetting, saveThemeSetting } from '../db/database';
+import { db, getSettingSync, getThemeSetting, saveThemeSetting } from '../db/database';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
 import { IosToastHost, showIosToast, triggerHaptic } from './IosToast';
 import { preloadVisualLab } from '../App';
@@ -60,7 +60,7 @@ export const Layout: React.FC = () => {
     toggle: toggleTimer,
     reset: resetTimer,
   } = useStudyTimer();
-  const [theme, setTheme] = useState<ThemeMode>('system');
+  const [theme, setTheme] = useState<ThemeMode>(() => getSettingSync<ThemeMode>('theme', 'system'));
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatusState>({ state: 'idle' });
@@ -78,6 +78,16 @@ export const Layout: React.FC = () => {
     prevPathRef.current = currentNormPath;
   }
   const routeAnimDir = lastDirRef.current;
+
+  // Suppress nested child mount animations synchronously on Frame 0 during route entrance
+  const [settledPath, setSettledPath] = useState<string>(currentNormPath);
+  const isRouteEntering = routeAnimDir !== 'none' && settledPath !== currentNormPath;
+
+  useEffect(() => {
+    if (!isRouteEntering) return;
+    const timer = window.setTimeout(() => setSettledPath(currentNormPath), 360);
+    return () => window.clearTimeout(timer);
+  }, [currentNormPath, isRouteEntering]);
 
   // Live desktop sidebar sliding pill geometry
   const sidebarItemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -618,7 +628,12 @@ export const Layout: React.FC = () => {
         <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12 overflow-x-clip">
           <div
             key={currentNormPath}
-            className={fallbackStageClass}
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget) {
+                setSettledPath(currentNormPath);
+              }
+            }}
+            className={`${fallbackStageClass} ${isRouteEntering ? 'ios-page-entering' : ''}`}
           >
             <Outlet />
           </div>
@@ -694,7 +709,6 @@ export const Layout: React.FC = () => {
                     }`}
                   >
                     <div
-                      key={isSelected ? 'active' : 'idle'}
                       className={`relative ${isSelected && !dockScrub ? 'ios-tab-pop' : ''}`}
                     >
                       <Icon className="w-[21px] h-[21px]" strokeWidth={isSelected ? 2.35 : 1.85} />

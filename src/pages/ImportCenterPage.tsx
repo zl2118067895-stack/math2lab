@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useIosNavigate } from '../utils/iosTransition';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import {
   CheckCircle2,
   Download,
@@ -111,12 +111,14 @@ export const ImportCenterPage: React.FC = () => {
   const mdInputRef = useRef<HTMLInputElement>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
 
-  const customNotes = useLiveQuery(
+  const customNotes = useCachedLiveQuery(
+    'customNotes',
     () => db.customNotes.orderBy('updatedAt').reverse().toArray(),
     [],
     []
   );
-  const customQuestions = useLiveQuery(
+  const customQuestions = useCachedLiveQuery(
+    'customQuestionsByDate',
     () => db.customQuestions.orderBy('createdAt').reverse().toArray(),
     [],
     []

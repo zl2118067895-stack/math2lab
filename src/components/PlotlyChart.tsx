@@ -141,5 +141,11 @@ export const PlotlyChart: React.FC<PlotlyChartProps> = ({
     };
   }, []);
 
-  return <div ref={containerRef} className={`w-full overflow-hidden ${className}`} />;
+  return (
+    <div
+      ref={containerRef}
+      style={{ height: `${height}px`, minHeight: `${height}px` }}
+      className={`w-full overflow-hidden ${className}`}
+    />
+  );
 };

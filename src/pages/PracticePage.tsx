@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useCachedLiveQuery } from '../db/useCachedLiveQuery';
 import {
   BookOpenCheck,
   Check,
@@ -119,9 +119,9 @@ export const PracticePage: React.FC = () => {
     }
   }, [searchParams]);
 
-  const customQuestions = useLiveQuery(() => db.customQuestions.toArray(), [], []);
-  const mistakes = useLiveQuery(() => db.mistakes.toArray(), [], []);
-  const attempts = useLiveQuery(() => db.attempts.toArray(), [], []);
+  const customQuestions = useCachedLiveQuery('customQuestions', () => db.customQuestions.toArray(), [], []);
+  const mistakes = useCachedLiveQuery('mistakes', () => db.mistakes.toArray(), [], []);
+  const attempts = useCachedLiveQuery('attempts', () => db.attempts.toArray(), [], []);
 
   const allQuestions = useMemo<Question[]>(
     () => [...SEED_QUESTIONS, ...customQuestions],
