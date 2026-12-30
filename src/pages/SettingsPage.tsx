@@ -43,6 +43,7 @@ import { MathText } from '../components/MathText';
 import { IosSegmentedControl } from '../components/IosSegmentedControl';
 import { showIosToast } from '../components/IosToast';
 import { useUiMode } from '../contexts/UiModeContext';
+import { applyThemeToDom, subscribeThemeChange } from '../utils/theme';
 import type { AiConfig, GistConfig, ThemeMode } from '../types';
 
 const AI_PRESETS = [
@@ -110,21 +111,27 @@ export const SettingsPage: React.FC = () => {
   }, [], { topics: 0, attempts: 0, mistakes: 0, flashcards: 0, notes: 0, customQs: 0, videos: 0, warmup: 0 });
 
   useEffect(() => {
-    getThemeSetting().then(setTheme);
+    getThemeSetting().then((saved) => {
+      setTheme(saved);
+      applyThemeToDom(saved);
+    });
+    const unsubTheme = subscribeThemeChange((mode) => {
+      setTheme(mode);
+    });
     getGistConfig().then((loaded) => {
       setGist((prev) => (prev.token || prev.gistId ? prev : loaded));
     });
     getAiConfig().then((loaded) => {
       setAi((prev) => (prev.apiKey ? prev : loaded));
     });
+    return () => {
+      unsubTheme();
+    };
   }, []);
 
   const handleThemeChange = async (mode: ThemeMode) => {
     setTheme(mode);
-    const isDark =
-      mode === 'dark' ||
-      (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.classList.toggle('dark', isDark);
+    applyThemeToDom(mode);
     await saveThemeSetting(mode);
     const names: Record<ThemeMode, string> = { light: '浅色模式', dark: '深色模式', system: '跟随系统外观' };
     showIosToast(`已切换为${names[mode]}`, 'info');

@@ -23,6 +23,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    background-color: #f2f2f7;
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: #000000;
+    color-scheme: dark;
   }
 
   /* Keep desktop centerline rock-solid across short & tall pages (zero 3px scrollbar shift) */

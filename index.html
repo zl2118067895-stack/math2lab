@@ -11,22 +11,30 @@
       name="description"
       content="专为考研数学二（高等数学 + 线性代数）零基础打造的纯前端离线 PWA 学习网站：知识图谱、公式易混对比、动态函数实验、分步刷题、随手草稿板与艾宾浩斯错题本。"
     />
-    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" id="math2lab-theme-color" content="#f2f2f7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Math2Lab" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('math2lab-theme') || 'system';
+          var t = localStorage.getItem('math2lab-theme');
+          if (!t) {
+            var raw = localStorage.getItem('math2lab:setting:theme');
+            if (raw) t = JSON.parse(raw);
+          }
+          t = t || 'system';
           var isDark =
             t === 'dark' ||
             (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) document.documentElement.classList.add('dark');
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          var meta = document.getElementById('math2lab-theme-color');
+          if (meta) meta.setAttribute('content', isDark ? '#141416' : '#f2f2f7');
         } catch (e) {}
       })();
       (function (l) {

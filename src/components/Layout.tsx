@@ -44,14 +44,8 @@ import {
   type SyncStatusState,
 } from '../db/sync';
 import { isDueForReview } from '../utils/ebbinghaus';
+import { applyThemeToDom, resolveIsDark, subscribeThemeChange } from '../utils/theme';
 import type { ThemeMode } from '../types';
-
-function applyThemeToDom(mode: ThemeMode) {
-  const isDark =
-    mode === 'dark' ||
-    (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', isDark);
-}
 
 export const Layout: React.FC = () => {
   const location = useLocation();
@@ -160,6 +154,10 @@ export const Layout: React.FC = () => {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
+    const unsubTheme = subscribeThemeChange((mode) => {
+      setTheme(mode);
+    });
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setToolsOpen(false);
     };
@@ -174,6 +172,7 @@ export const Layout: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       unsubSync();
+      unsubTheme();
     };
   }, []);
 
@@ -355,14 +354,16 @@ export const Layout: React.FC = () => {
       item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
     )?.label ?? 'Math2Lab';
 
-  const isDarkNow =
-    theme === 'dark' ||
-    (theme === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDarkNow = resolveIsDark(theme);
 
   return (
     <div className="min-h-screen flex bg-[#f2f2f7] dark:bg-black text-[#1c1c1e] dark:text-[#f5f5f7]">
+      {/* Solid safe-area top cover for iOS standalone PWA (prevents white notch/overscroll strip in Dark Mode) */}
+      <div
+        aria-hidden="true"
+        className="lg:hidden fixed top-0 inset-x-0 z-[35] pointer-events-none bg-[#f2f2f7]/92 dark:bg-[#141416]/94 backdrop-blur-md"
+        style={{ height: 'env(safe-area-inset-top)' }}
+      />
       {/* Global iPhone Dynamic-Island-style Feedback Pill */}
       <IosToastHost />
       {/* Desktop Apple / iPadOS Frosted Sidebar */}
