@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useIosNavigate } from '../utils/iosTransition';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   CheckCircle2,
@@ -95,7 +95,7 @@ $$
 `;
 
 export const ImportCenterPage: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useIosNavigate();
   const [activeTab, setActiveTab] = useState<'notes' | 'questions'>('notes');
   const [defaultModule, setDefaultModule] = useState<ModuleId>('m1');
   const [dragging, setDragging] = useState(false);

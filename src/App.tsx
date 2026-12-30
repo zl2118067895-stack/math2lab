@@ -10,11 +10,11 @@ import { PracticePage } from './pages/PracticePage';
 import { ImportCenterPage } from './pages/ImportCenterPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-const loadVisualLab = () =>
+export const preloadVisualLab = () =>
   import('./pages/VisualLabPage').then((m) => ({ default: m.VisualLabPage }));
 
 // Lazy-load Visual Lab (contains Plotly gl3d chunk) & warm-preload silently during idle
-const VisualLabPage = lazy(loadVisualLab);
+const VisualLabPage = lazy(preloadVisualLab);
 
 const LabLoadingFallback: React.FC = () => (
   <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm text-[#8e8e93]">
@@ -25,9 +25,19 @@ const LabLoadingFallback: React.FC = () => (
 
 export const App: React.FC = () => {
   useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => {
+        void preloadVisualLab();
+      }, { timeout: 900 });
+      return () => win.cancelIdleCallback?.(id);
+    }
     const timer = window.setTimeout(() => {
-      void loadVisualLab();
-    }, 1800);
+      void preloadVisualLab();
+    }, 650);
     return () => window.clearTimeout(timer);
   }, []);
   return (

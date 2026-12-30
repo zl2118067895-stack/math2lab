@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useIosNavigate } from '../utils/iosTransition';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookOpen,
@@ -23,7 +24,7 @@ import { showIosToast } from '../components/IosToast';
 import type { CustomVideoRecord, ModuleId, VideoLesson } from '../types';
 
 export const VideosPage: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useIosNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialModule = (searchParams.get('module') as ModuleId | 'all') || 'm0';
 

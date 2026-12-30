@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useIosNavigate } from '../utils/iosTransition';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
@@ -32,7 +32,7 @@ const CONFIDENCE_OPTIONS: { level: 0 | 1 | 2 | 3; label: string; activeStyle: st
 ];
 
 export const DashboardPage: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useIosNavigate();
   const [expandedModule, setExpandedModule] = useState<ModuleId | null>('m0');
 
   const topicProgressList = useLiveQuery(() => db.topicProgress.toArray(), [], []);

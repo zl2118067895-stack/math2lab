@@ -73,6 +73,45 @@
     background-color: rgba(28, 28, 30, 0.95);
   }
 
+  /* Native iOS Liquid-Glass Floating Dock & Active Capsule */
+  .ios-dock-shell {
+    background-color: rgba(250, 250, 253, 0.78);
+    -webkit-backdrop-filter: saturate(190%) blur(24px);
+    backdrop-filter: saturate(190%) blur(24px);
+    border: 0.5px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      0 10px 30px rgba(0, 0, 0, 0.11),
+      0 2px 6px rgba(0, 0, 0, 0.05),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .ios-dock-shell {
+    background-color: rgba(26, 26, 30, 0.8);
+    border: 0.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.7),
+      0 2px 8px rgba(0, 0, 0, 0.45),
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .ios-dock-pill-surface {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 247, 252, 0.92) 100%);
+    border: 0.5px solid rgba(0, 0, 0, 0.045);
+    box-shadow:
+      0 3px 12px rgba(0, 0, 0, 0.085),
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
+
+  .dark .ios-dock-pill-surface {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.11) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 3px 12px rgba(0, 0, 0, 0.42),
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
+  }
+
   .ios-segment {
     display: inline-flex;
     align-items: center;
@@ -239,6 +278,142 @@
 
 .ios-pop {
   animation: iosPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes iosTabPop {
+  0% {
+    transform: scale(0.84) translate3d(0, 1px, 0);
+  }
+  52% {
+    transform: scale(1.12) translate3d(0, -1px, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+.ios-tab-pop {
+  animation: iosTabPop 360ms cubic-bezier(0.28, 1.38, 0.36, 1);
+}
+
+/* ================= iPhone Fluid Directional Route Transitions ================= */
+/* Pure GPU-composited, 100% interruptible iOS spring-deceleration transitions */
+@keyframes iosRouteEnterRight {
+  0% {
+    opacity: 0.18;
+    transform: translate3d(34px, 0, 0) scale(0.988);
+  }
+  42% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosRouteEnterLeft {
+  0% {
+    opacity: 0.18;
+    transform: translate3d(-34px, 0, 0) scale(0.988);
+  }
+  42% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosRoutePushIn {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(52px, 0, 0) scale(0.992);
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosRoutePopIn {
+  0% {
+    opacity: 0.28;
+    transform: translate3d(-26px, 0, 0) scale(0.978);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosTitleGlideRight {
+  from {
+    opacity: 0.15;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes iosTitleGlideLeft {
+  from {
+    opacity: 0.15;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ios-route-right {
+  animation: iosRouteEnterRight 340ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  will-change: transform, opacity;
+}
+
+.ios-route-left {
+  animation: iosRouteEnterLeft 340ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  will-change: transform, opacity;
+}
+
+.ios-route-push {
+  animation: iosRoutePushIn 360ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  will-change: transform, opacity;
+}
+
+.ios-route-pop {
+  animation: iosRoutePopIn 340ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  will-change: transform, opacity;
+}
+
+.ios-title-right {
+  animation: iosTitleGlideRight 280ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.ios-title-left {
+  animation: iosTitleGlideLeft 280ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-route-right,
+  .ios-route-left,
+  .ios-route-push,
+  .ios-route-pop,
+  .ios-title-right,
+  .ios-title-left,
+  .ios-tab-pop {
+    animation: none !important;
+  }
 }
 
 .ios-shake {

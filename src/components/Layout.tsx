@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -22,6 +22,16 @@ import {
 import { db, getThemeSetting, saveThemeSetting } from '../db/database';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
 import { IosToastHost, showIosToast, triggerHaptic } from './IosToast';
+import { preloadVisualLab } from '../App';
+import {
+  applyScrollInstant,
+  consumeTargetScrollY,
+  normalizeRoutePath,
+  resetTabScroll,
+  resolveIosNavDir,
+  useIosNavigate,
+  type IosNavDir,
+} from '../utils/iosTransition';
 import {
   autoPullOnStartup,
   getGistConfigSync,
@@ -41,6 +51,7 @@ function applyThemeToDom(mode: ThemeMode) {
 
 export const Layout: React.FC = () => {
   const location = useLocation();
+  const iosNavigate = useIosNavigate();
   const {
     mode: timerMode,
     secondsLeft,
@@ -57,6 +68,36 @@ export const Layout: React.FC = () => {
     const c = getGistConfigSync();
     return Boolean(c.token.trim() && c.gistId.trim());
   });
+
+  // Compute directional transition synchronously on every route change (0-frame lag)
+  const prevPathRef = useRef<string>(normalizeRoutePath(location.pathname));
+  const lastDirRef = useRef<IosNavDir>('none');
+  const currentNormPath = normalizeRoutePath(location.pathname);
+  if (currentNormPath !== prevPathRef.current) {
+    lastDirRef.current = resolveIosNavDir(prevPathRef.current, currentNormPath);
+    prevPathRef.current = currentNormPath;
+  }
+  const routeAnimDir = lastDirRef.current;
+
+  // Live desktop sidebar sliding pill geometry
+  const sidebarItemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [sidebarPill, setSidebarPill] = useState<{ top: number; height: number; visible: boolean }>({
+    top: 0,
+    height: 40,
+    visible: false,
+  });
+
+  // Interactive thumb-scrubbing state for the mobile liquid-glass bottom dock
+  const dockTrackRef = useRef<HTMLDivElement | null>(null);
+  const dockDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    rect: DOMRect;
+    active: boolean;
+    lastIdx: number;
+  } | null>(null);
+  const suppressDockClickRef = useRef(false);
+  const [dockScrub, setDockScrub] = useState<{ slotFloat: number; hoveredIdx: number } | null>(null);
 
   const dueMistakesCount = useLiveQuery(async () => {
     const all = await db.mistakes.toArray();
@@ -158,21 +199,142 @@ export const Layout: React.FC = () => {
   const activeMobileIdx = mobileTabs.findIndex((item) =>
     item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
   );
-  const [optimisticTabIdx, setOptimisticTabIdx] = useState<number>(activeMobileIdx);
+  const activeDesktopIdx = navItems.findIndex((item) =>
+    item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+  );
 
-  useEffect(() => {
-    setOptimisticTabIdx(activeMobileIdx);
-  }, [activeMobileIdx]);
+  // Restore per-tab scroll position synchronously before paint so transitions never jump
+  useLayoutEffect(() => {
+    const targetY = consumeTargetScrollY(location.pathname, location.search);
+    applyScrollInstant(targetY);
+    setShowBackToTop(targetY > 520);
+  }, [location.pathname, location.search]);
 
-  const handleNavClick = (targetPath: string, tabIdx?: number) => {
+  // Measure live desktop sidebar sliding pill position (including on viewport resize)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = sidebarItemRefs.current[activeDesktopIdx];
+      if (!el || el.offsetHeight === 0) {
+        setSidebarPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+        return;
+      }
+      setSidebarPill({ top: el.offsetTop, height: el.offsetHeight, visible: true });
+    };
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
+  }, [activeDesktopIdx]);
+
+  const navigateToRoute = (targetPath: string) => {
     const isCurrent =
       targetPath === '/' ? location.pathname === '/' : location.pathname.startsWith(targetPath);
-    if (typeof tabIdx === 'number') setOptimisticTabIdx(tabIdx);
     triggerHaptic(8);
     if (isCurrent) {
+      resetTabScroll(targetPath);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    iosNavigate(targetPath);
+  };
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, targetPath: string) => {
+    if (suppressDockClickRef.current) {
+      e.preventDefault();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigateToRoute(targetPath);
+  };
+
+  // Interactive Liquid-Glass thumb drag across the 5 bottom tabs
+  const handleDockPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const track = dockTrackRef.current;
+    if (!track) return;
+    dockDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      rect: track.getBoundingClientRect(),
+      active: false,
+      lastIdx: activeMobileIdx,
+    };
+  };
+
+  const handleDockPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dockDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = Math.abs(e.clientX - drag.startX);
+    if (!drag.active && dx < 10) return;
+
+    if (!drag.active) {
+      drag.active = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure on synthetic events
+      }
+    }
+
+    const slotWidth = drag.rect.width / mobileTabs.length;
+    if (slotWidth <= 0) return;
+    const raw = (e.clientX - drag.rect.left) / slotWidth - 0.5;
+    const slotFloat = Math.max(0, Math.min(mobileTabs.length - 1, raw));
+    const hoveredIdx = Math.round(slotFloat);
+    if (hoveredIdx !== drag.lastIdx) {
+      drag.lastIdx = hoveredIdx;
+      triggerHaptic(5);
+      if (mobileTabs[hoveredIdx]?.to === '/visual-lab') {
+        void preloadVisualLab();
+      }
+    }
+    setDockScrub({ slotFloat, hoveredIdx });
+  };
+
+  const finishDockDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const drag = dockDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dockDragRef.current = null;
+    if (drag.active) {
+      suppressDockClickRef.current = true;
+      window.setTimeout(() => {
+        suppressDockClickRef.current = false;
+      }, 90);
+      const targetIdx = drag.lastIdx;
+      setDockScrub(null);
+      if (!cancelled && targetIdx >= 0 && targetIdx < mobileTabs.length) {
+        navigateToRoute(mobileTabs[targetIdx].to);
+      }
     }
   };
+
+  const lastValidMobileIdxRef = useRef<number>(Math.max(0, activeMobileIdx));
+  if (activeMobileIdx >= 0) {
+    lastValidMobileIdxRef.current = activeMobileIdx;
+  }
+
+  const effectiveMobileIdx = dockScrub ? dockScrub.hoveredIdx : activeMobileIdx;
+  const dockPillTranslatePct = dockScrub
+    ? dockScrub.slotFloat * 100
+    : (activeMobileIdx >= 0 ? activeMobileIdx : lastValidMobileIdxRef.current) * 100;
+
+  const fallbackStageClass =
+    routeAnimDir === 'tab-right'
+      ? 'ios-route-right'
+      : routeAnimDir === 'tab-left'
+        ? 'ios-route-left'
+        : routeAnimDir === 'push'
+          ? 'ios-route-push'
+          : routeAnimDir === 'pop'
+            ? 'ios-route-pop'
+            : '';
+
+  const titleGlideClass =
+    routeAnimDir === 'tab-right' || routeAnimDir === 'push'
+      ? 'ios-title-right'
+      : routeAnimDir === 'tab-left' || routeAnimDir === 'pop'
+        ? 'ios-title-left'
+        : '';
 
   const currentTitle =
     navItems.find((item) =>
@@ -205,19 +367,35 @@ export const Layout: React.FC = () => {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
-          {navItems.map((item) => {
+        <nav className="relative flex-1 px-3 space-y-0.5 overflow-y-auto">
+          {/* Live spring-sliding active pill for desktop sidebar */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 right-3 top-0 rounded-[12px] bg-[#007aff]/12 dark:bg-[#0a84ff]/20 transition-[transform,height,opacity] duration-[320ms] ease-[cubic-bezier(0.28,1.16,0.36,1)] will-change-transform"
+            style={{
+              height: sidebarPill.height,
+              transform: `translate3d(0, ${sidebarPill.top}px, 0)`,
+              opacity: sidebarPill.visible ? 1 : 0,
+            }}
+          />
+          {navItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
+                ref={(el) => {
+                  sidebarItemRefs.current[idx] = el;
+                }}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => handleNavClick(item.to)}
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+                onClick={(e) => handleLinkClick(e, item.to)}
+                onPointerEnter={item.to === '/visual-lab' ? () => void preloadVisualLab() : undefined}
                 className={({ isActive }) =>
-                  `ios-press group flex items-center justify-between px-3 py-2.5 rounded-[12px] text-[14px] font-medium transition-colors ${
+                  `ios-press relative z-10 group flex items-center justify-between px-3 py-2.5 rounded-[12px] text-[14px] font-medium transition-colors duration-200 ${
                     isActive
-                      ? 'bg-[#007aff]/12 dark:bg-[#0a84ff]/20 text-[#007aff] dark:text-[#0a84ff]'
+                      ? 'text-[#007aff] dark:text-[#0a84ff]'
                       : 'text-[#3a3a3c] dark:text-[#aeaeb2] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`
                 }
@@ -350,7 +528,10 @@ export const Layout: React.FC = () => {
               <div className="w-6 h-6 rounded-[7px] bg-gradient-to-b from-[#0a84ff] to-[#0062cc] text-white flex items-center justify-center font-serif italic font-bold text-[11px] shrink-0 shadow-2xs">
                 ∫2
               </div>
-              <span className="text-[16px] font-semibold tracking-tight text-[#1c1c1e] dark:text-white truncate">
+              <span
+                key={currentTitle}
+                className={`${titleGlideClass} inline-block text-[16px] font-semibold tracking-tight text-[#1c1c1e] dark:text-white truncate`}
+              >
                 {currentTitle}
               </span>
               {isOffline && (
@@ -395,6 +576,7 @@ export const Layout: React.FC = () => {
               )}
               <NavLink
                 to="/import"
+                onClick={(e) => handleLinkClick(e, '/import')}
                 className={({ isActive }) =>
                   `ios-press p-2 rounded-full transition ${
                     isActive
@@ -416,6 +598,7 @@ export const Layout: React.FC = () => {
               </button>
               <NavLink
                 to="/settings"
+                onClick={(e) => handleLinkClick(e, '/settings')}
                 className={({ isActive }) =>
                   `ios-press p-2 rounded-full transition ${
                     isActive
@@ -431,9 +614,14 @@ export const Layout: React.FC = () => {
           </div>
         </header>
 
-        {/* Page Outlet with generous clearance for floating bottom dock */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12">
-          <Outlet />
+        {/* Page Outlet with GPU directional iPhone motion & overflow-x-clip to prevent scrollbar flashes */}
+        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12 overflow-x-clip">
+          <div
+            key={currentNormPath}
+            className={fallbackStageClass}
+          >
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -443,71 +631,84 @@ export const Layout: React.FC = () => {
           type="button"
           onClick={() => {
             triggerHaptic(6);
+            resetTabScroll(location.pathname);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           aria-label="回到顶部"
           title="回到顶部"
-          className="ios-btn ios-reveal fixed right-4 bottom-[86px] lg:bottom-6 z-25 w-10 h-10 rounded-full ios-glass border border-black/[0.08] dark:border-white/[0.14] shadow-md flex items-center justify-center text-[#007aff] dark:text-[#0a84ff]"
+          className="ios-btn ios-reveal fixed right-4 bottom-[92px] lg:bottom-6 z-25 w-10 h-10 rounded-full ios-glass border border-black/[0.08] dark:border-white/[0.14] shadow-md flex items-center justify-center text-[#007aff] dark:text-[#0a84ff]"
         >
           <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
         </button>
       )}
 
-      {/* Mobile Native iOS Floating Frosted Dock with Sliding Active Capsule */}
+      {/* Mobile Native iOS Liquid-Glass Floating Dock with Live Sliding Capsule & Thumb Scrubbing */}
       <nav
         aria-label="底部导航"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 pb-safe px-3 pt-1 pointer-events-none"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 pb-safe px-3 pt-1 pointer-events-none select-none [-webkit-touch-callout:none]"
       >
-        <div className="pointer-events-auto max-w-md mx-auto mb-1.5 rounded-[28px] ios-glass border border-black/[0.08] dark:border-white/[0.14] shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.65)] p-1.5">
-          <div className="relative grid grid-cols-5 h-[52px]">
-            {/* Sliding Translucent Active Pill */}
+        <div
+          className="ios-dock-shell pointer-events-auto max-w-md mx-auto mb-1.5 rounded-[30px] p-1.5 touch-none"
+          onPointerDown={handleDockPointerDown}
+          onPointerMove={handleDockPointerMove}
+          onPointerUp={(e) => finishDockDrag(e, false)}
+          onPointerCancel={(e) => finishDockDrag(e, true)}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          <div ref={dockTrackRef} className="relative h-[54px]">
+            {/* Live Elevated Liquid-Glass Sliding Active Capsule */}
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute top-0 bottom-0 left-0 rounded-[22px] bg-[#007aff]/12 dark:bg-[#0a84ff]/22 transition-all duration-300 ease-[cubic-bezier(0.32,1.18,0.42,1)] will-change-transform ${
-                optimisticTabIdx >= 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+              className={`ios-dock-pill-surface pointer-events-none absolute top-0 bottom-0 left-0 rounded-[24px] will-change-transform ${
+                dockScrub
+                  ? 'transition-none'
+                  : 'transition-[transform,opacity] duration-[340ms] ease-[cubic-bezier(0.28,1.2,0.36,1)]'
               }`}
               style={{
                 width: '20%',
-                transform: `translate3d(${Math.max(0, optimisticTabIdx) * 100}%, 0, 0)`,
+                opacity: effectiveMobileIdx >= 0 ? 1 : 0,
+                transform: `translate3d(${dockPillTranslatePct}%, 0, 0)${
+                  dockScrub ? ' scale(1.045)' : effectiveMobileIdx >= 0 ? ' scale(1)' : ' scale(0.88)'
+                }`,
               }}
             />
 
-            {mobileTabs.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => handleNavClick(item.to, idx)}
-                  className={({ isActive }) =>
-                    `ios-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors ${
-                      isActive || optimisticTabIdx === idx
+            <div className="relative z-10 grid grid-cols-5 h-full">
+              {mobileTabs.map((item, idx) => {
+                const Icon = item.icon;
+                const isSelected = effectiveMobileIdx === idx;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    draggable={false}
+                    onDragStart={(e) => e.preventDefault()}
+                    onClick={(e) => handleLinkClick(e, item.to)}
+                    onPointerEnter={item.to === '/visual-lab' ? () => void preloadVisualLab() : undefined}
+                    onTouchStart={item.to === '/visual-lab' ? () => void preloadVisualLab() : undefined}
+                    className={`ios-btn relative flex flex-col items-center justify-center gap-0.5 rounded-[24px] text-[10px] font-semibold transition-colors duration-200 ${
+                      isSelected
                         ? 'text-[#007aff] dark:text-[#0a84ff]'
-                        : 'text-[#8e8e93]'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <div
-                        className={`relative transition-transform duration-200 ${
-                          isActive ? 'ios-pop scale-105' : ''
-                        }`}
-                      >
-                        <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.3 : 1.85} />
-                        {item.badge > 0 && item.badgeDanger && (
-                          <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff3b30] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
-                            {item.badge > 99 ? '99+' : item.badge}
-                          </span>
-                        )}
-                      </div>
-                      <span>{item.shortLabel}</span>
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
+                        : 'text-[#6e6e73] dark:text-[#98989d]'
+                    }`}
+                  >
+                    <div
+                      key={isSelected ? 'active' : 'idle'}
+                      className={`relative ${isSelected && !dockScrub ? 'ios-tab-pop' : ''}`}
+                    >
+                      <Icon className="w-[21px] h-[21px]" strokeWidth={isSelected ? 2.35 : 1.85} />
+                      {item.badge > 0 && item.badgeDanger && (
+                        <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff3b30] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <span>{item.shortLabel}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
           </div>
         </div>
       </nav>

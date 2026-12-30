@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useIosNavigate } from '../utils/iosTransition';
 import { Bot, Loader2, Send, Settings, Sparkles, X } from 'lucide-react';
 import type { AiConfig, Question } from '../types';
 import { askAiAboutStep, getAiConfig } from '../services/aiTutor';
@@ -27,7 +27,7 @@ export const AiAskModal: React.FC<AiAskModalProps> = ({
   stepLabel,
   stepContent,
 }) => {
-  const navigate = useNavigate();
+  const navigate = useIosNavigate();
   const [config, setConfig] = useState<AiConfig | null>(null);
   const [followUp, setFollowUp] = useState('');
   const [loading, setLoading] = useState(false);
