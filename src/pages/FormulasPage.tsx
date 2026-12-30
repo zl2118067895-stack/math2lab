@@ -17,12 +17,14 @@ import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { FormulaBlock, MathText } from '../components/MathText';
 import { IosSegmentedControl } from '../components/IosSegmentedControl';
 import { showIosToast, triggerHaptic } from '../components/IosToast';
+import { useUiMode } from '../contexts/UiModeContext';
 import { formatRelativeDue, isDueForReview } from '../utils/ebbinghaus';
 import type { ModuleId } from '../types';
 
 type FormulaTab = 'all' | 'compare' | 'flashcards';
 
 export const FormulasPage: React.FC = () => {
+  const { focusMode } = useUiMode();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as FormulaTab) || 'all';
   const initialModule = (searchParams.get('module') as ModuleId | 'all') || 'all';
@@ -204,9 +206,11 @@ export const FormulasPage: React.FC = () => {
         <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
           公式
         </h1>
-        <p className="text-[13px] text-[#8e8e93]">
-          极速速查、易混对比与遮挡自测卡片
-        </p>
+        {!focusMode && (
+          <p className="text-[13px] text-[#8e8e93]">
+            极速速查、易混对比与遮挡自测卡片
+          </p>
+        )}
       </section>
 
       {/* Native Sliding iOS Segmented Control */}

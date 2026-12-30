@@ -26,6 +26,7 @@ import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
 import { IosSegmentedControl } from '../components/IosSegmentedControl';
 import { showIosToast, triggerHaptic } from '../components/IosToast';
+import { useUiMode } from '../contexts/UiModeContext';
 import { AiAskModal } from '../components/AiAskModal';
 import { ScratchpadDrawer } from '../components/ScratchpadDrawer';
 import { WarmupPracticePanel } from '../components/WarmupPracticePanel';
@@ -57,6 +58,7 @@ const DIFFICULTY_META: Record<Difficulty, { label: string; style: string }> = {
 const MISTAKE_TAGS: MistakeTag[] = ['公式记错', '计算粗心', '完全没思路'];
 
 export const PracticePage: React.FC = () => {
+  const { focusMode } = useUiMode();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as PracticeTab) || 'practice';
   const initialModule = (searchParams.get('module') as ModuleId | 'all') || 'all';
@@ -328,9 +330,11 @@ export const PracticePage: React.FC = () => {
           <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
             刷题
           </h1>
-          <p className="text-[13px] text-[#8e8e93]">
-            分步提示 · 错题艾宾浩斯自动排期
-          </p>
+          {!focusMode && (
+            <p className="text-[13px] text-[#8e8e93]">
+              分步提示 · 错题艾宾浩斯自动排期
+            </p>
+          )}
         </div>
         <button
           type="button"

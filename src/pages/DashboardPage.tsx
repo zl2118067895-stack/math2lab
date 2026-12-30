@@ -21,6 +21,7 @@ import { MathText } from '../components/MathText';
 import { Heatmap } from '../components/Heatmap';
 import { StudyFocusWidget } from '../components/StudyFocusWidget';
 import { showIosToast } from '../components/IosToast';
+import { useUiMode } from '../contexts/UiModeContext';
 import { getTodayDateKey, isDueForReview } from '../utils/ebbinghaus';
 import type { ModuleId } from '../types';
 
@@ -36,6 +37,7 @@ let lastExpandedModule: ModuleId | null = 'm0';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useIosNavigate();
+  const { focusMode } = useUiMode();
   const [expandedModule, setExpandedModule] = useState<ModuleId | null>(lastExpandedModule);
   const [animateExpanded, setAnimateExpanded] = useState(false);
   const [poppedTopicKey, setPoppedTopicKey] = useState<string | null>(null);
@@ -145,111 +147,151 @@ export const DashboardPage: React.FC = () => {
     prereqs.filter((pid) => moduleMastery[pid].percent < 60);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* iOS Large Title Header */}
       <section className="space-y-1 px-0.5">
         <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
           学习台
         </h1>
-        <p className="text-[13px] text-[#8e8e93]">
-          考研数学二（高数 + 线代）· 内置 {SEED_QUESTIONS.length + customQuestionsCount} 题，离线可用
-        </p>
+        {!focusMode && (
+          <p className="text-[13px] text-[#8e8e93]">
+            考研数学二（高数 + 线代）· 内置 {SEED_QUESTIONS.length + customQuestionsCount} 题，离线可用
+          </p>
+        )}
       </section>
 
-      {/* Apple-style Focus Widgets: Countdown / Daily Goal / Pomodoro */}
-      <StudyFocusWidget
-        todayActions={todayStats.todayAnswered + todayStats.todayReviewed}
-        todayPomodoros={todayStats.todayPomodoros}
-      />
+      {/* Apple-style Focus Widgets (hidden in Pure Focus Mode) */}
+      {!focusMode && (
+        <StudyFocusWidget
+          todayActions={todayStats.todayAnswered + todayStats.todayReviewed}
+          todayPomodoros={todayStats.todayPomodoros}
+        />
+      )}
 
-      {/* Compact 2x2 iOS Quick Shortcuts */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
-          onClick={() => navigate('/practice?tab=warmup')}
-          className="ios-card ios-press p-4 text-left space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="w-8 h-8 rounded-full bg-[#34c759]/14 text-[#248a3d] dark:text-[#30d158] flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </span>
-            <ChevronRight className="w-4 h-4 text-[#c7c7cc] dark:text-[#48484a]" />
-          </div>
-          <div>
-            <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
-              小初高热身
-            </div>
-            <div className="text-[12px] text-[#8e8e93] tabular-nums">
-              已通 {warmupSolvedCount}/{WARMUP_QUESTIONS.length} 题
-            </div>
-          </div>
-        </button>
+      {/* Core Learning Quick Shortcuts: ultra-compact 3-pill row in Focus Mode, full 4-card grid in Full View */}
+      {focusMode ? (
+        <section className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/practice?tab=warmup')}
+            className="ios-card ios-press px-3 py-2.5 flex items-center justify-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[#1c1c1e] dark:text-white"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#34c759] dark:text-[#30d158] shrink-0" />
+            <span className="truncate">基础热身</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate('/practice?tab=review')}
-          className="ios-card ios-press p-4 text-left space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="w-8 h-8 rounded-full bg-[#ff3b30]/12 text-[#ff3b30] dark:text-[#ff453a] flex items-center justify-center">
-              <Target className="w-4 h-4" />
-            </span>
-            <span className="text-[20px] font-bold tabular-nums text-[#ff3b30] dark:text-[#ff453a]">
-              {todayStats.dueMistakes}
-            </span>
-          </div>
-          <div>
-            <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
-              待复习错题
-            </div>
-            <div className="text-[12px] text-[#8e8e93] tabular-nums">
-              错题本共 {todayStats.activeMistakes} 道
-            </div>
-          </div>
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate('/practice?tab=review')}
+            className="ios-card ios-press px-3 py-2.5 flex items-center justify-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[#1c1c1e] dark:text-white"
+          >
+            <Target className="w-3.5 h-3.5 text-[#ff3b30] dark:text-[#ff453a] shrink-0" />
+            <span className="truncate">待复习</span>
+            {todayStats.dueMistakes > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#ff3b30] text-white text-[10px] font-bold tabular-nums">
+                {todayStats.dueMistakes}
+              </span>
+            )}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate('/formulas?tab=flashcards')}
-          className="ios-card ios-press p-4 text-left space-y-2.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="w-8 h-8 rounded-full bg-[#007aff]/12 text-[#007aff] dark:text-[#0a84ff] flex items-center justify-center">
-              <Layers className="w-4 h-4" />
-            </span>
-            <span className="text-[20px] font-bold tabular-nums text-[#1c1c1e] dark:text-white">
-              {todayStats.flashcardsCount}
-            </span>
-          </div>
-          <div>
-            <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
-              公式记忆卡
+          <button
+            type="button"
+            onClick={() => navigate('/formulas?tab=flashcards')}
+            className="ios-card ios-press px-3 py-2.5 flex items-center justify-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[#1c1c1e] dark:text-white"
+          >
+            <Layers className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff] shrink-0" />
+            <span className="truncate">记忆卡</span>
+          </button>
+        </section>
+      ) : (
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/practice?tab=warmup')}
+            className="ios-card ios-press p-4 text-left space-y-2.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="w-8 h-8 rounded-full bg-[#34c759]/14 text-[#248a3d] dark:text-[#30d158] flex items-center justify-center">
+                <Sparkles className="w-4 h-4" />
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#c7c7cc] dark:text-[#48484a]" />
             </div>
-            <div className="text-[12px] text-[#8e8e93]">
-              遮挡自测速背
+            <div>
+              <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
+                小初高热身
+              </div>
+              <div className="text-[12px] text-[#8e8e93] tabular-nums">
+                已通 {warmupSolvedCount}/{WARMUP_QUESTIONS.length} 题
+              </div>
             </div>
-          </div>
-        </button>
+          </button>
 
-        <div className="ios-card p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="w-8 h-8 rounded-full bg-[#5856d6]/12 text-[#5856d6] dark:text-[#5e5ce6] flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-            <span className="text-[20px] font-bold tabular-nums text-[#1c1c1e] dark:text-white">
-              {todayStats.overallPercent}%
-            </span>
-          </div>
-          <div>
-            <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
-              综合掌握度
+          <button
+            type="button"
+            onClick={() => navigate('/practice?tab=review')}
+            className="ios-card ios-press p-4 text-left space-y-2.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="w-8 h-8 rounded-full bg-[#ff3b30]/12 text-[#ff3b30] dark:text-[#ff453a] flex items-center justify-center">
+                <Target className="w-4 h-4" />
+              </span>
+              <span className="text-[20px] font-bold tabular-nums text-[#ff3b30] dark:text-[#ff453a]">
+                {todayStats.dueMistakes}
+              </span>
             </div>
-            <div className="text-[12px] text-[#8e8e93] tabular-nums">
-              考点 {todayStats.masteredTopics}/{todayStats.totalTopics}
+            <div>
+              <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
+                待复习错题
+              </div>
+              <div className="text-[12px] text-[#8e8e93] tabular-nums">
+                错题本共 {todayStats.activeMistakes} 道
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/formulas?tab=flashcards')}
+            className="ios-card ios-press p-4 text-left space-y-2.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="w-8 h-8 rounded-full bg-[#007aff]/12 text-[#007aff] dark:text-[#0a84ff] flex items-center justify-center">
+                <Layers className="w-4 h-4" />
+              </span>
+              <span className="text-[20px] font-bold tabular-nums text-[#1c1c1e] dark:text-white">
+                {todayStats.flashcardsCount}
+              </span>
+            </div>
+            <div>
+              <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
+                公式记忆卡
+              </div>
+              <div className="text-[12px] text-[#8e8e93]">
+                遮挡自测速背
+              </div>
+            </div>
+          </button>
+
+          <div className="ios-card p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="w-8 h-8 rounded-full bg-[#5856d6]/12 text-[#5856d6] dark:text-[#5e5ce6] flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4" />
+              </span>
+              <span className="text-[20px] font-bold tabular-nums text-[#1c1c1e] dark:text-white">
+                {todayStats.overallPercent}%
+              </span>
+            </div>
+            <div>
+              <div className="text-[14px] font-semibold text-[#1c1c1e] dark:text-white">
+                综合掌握度
+              </div>
+              <div className="text-[12px] text-[#8e8e93] tabular-nums">
+                考点 {todayStats.masteredTopics}/{todayStats.totalTopics}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Clean iOS Inset Grouped Module List (Module 0 ~ 6) */}
       <section className="space-y-2">
@@ -257,13 +299,15 @@ export const DashboardPage: React.FC = () => {
           <h2 className="text-[13px] font-semibold text-[#8e8e93] tracking-wide">
             数二闯关地图（Module 0 ~ 6）
           </h2>
-          <button
-            type="button"
-            onClick={() => navigate('/visual-lab')}
-            className="ios-press text-[12px] font-medium text-[#007aff] dark:text-[#0a84ff]"
-          >
-            动态实验 →
-          </button>
+          {!focusMode && (
+            <button
+              type="button"
+              onClick={() => navigate('/visual-lab')}
+              className="ios-press text-[12px] font-medium text-[#007aff] dark:text-[#0a84ff]"
+            >
+              动态实验 →
+            </button>
+          )}
         </div>
 
         <div className="ios-card overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -441,15 +485,17 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Clean Heatmap Card */}
-      <section className="space-y-2">
-        <h2 className="text-[13px] font-semibold text-[#8e8e93] tracking-wide px-1">
-          学习坚持度
-        </h2>
-        <div className="ios-card p-4 sm:p-5">
-          <Heatmap records={dailyActivityList} weeks={12} />
-        </div>
-      </section>
+      {/* Clean Heatmap Card (hidden in Pure Focus Mode) */}
+      {!focusMode && (
+        <section className="space-y-2">
+          <h2 className="text-[13px] font-semibold text-[#8e8e93] tracking-wide px-1">
+            学习坚持度
+          </h2>
+          <div className="ios-card p-4 sm:p-5">
+            <Heatmap records={dailyActivityList} weeks={12} />
+          </div>
+        </section>
+      )}
     </div>
   );
 };

@@ -42,6 +42,7 @@ import { getTodayDateKey } from '../utils/ebbinghaus';
 import { MathText } from '../components/MathText';
 import { IosSegmentedControl } from '../components/IosSegmentedControl';
 import { showIosToast } from '../components/IosToast';
+import { useUiMode } from '../contexts/UiModeContext';
 import type { AiConfig, GistConfig, ThemeMode } from '../types';
 
 const AI_PRESETS = [
@@ -52,6 +53,7 @@ const AI_PRESETS = [
 ];
 
 export const SettingsPage: React.FC = () => {
+  const { focusMode, toggleFocusMode } = useUiMode();
   const [theme, setTheme] = useState<ThemeMode>(() => getSettingSync<ThemeMode>('theme', 'system'));
   const [gist, setGist] = useState<GistConfig>(() => getGistConfigSync());
   const [ai, setAi] = useState<AiConfig>(() => getAiConfigSync());
@@ -269,6 +271,38 @@ export const SettingsPage: React.FC = () => {
           {toast.text}
         </div>
       )}
+
+      {/* 0. Focus Learning Mode Switch */}
+      <section className="space-y-2">
+        <h2 className="text-[13px] font-semibold text-[#8e8e93] px-1">专注视图</h2>
+        <button
+          type="button"
+          onClick={toggleFocusMode}
+          role="switch"
+          aria-checked={focusMode}
+          className="ios-card ios-press w-full p-4 flex items-center justify-between gap-4 text-left"
+        >
+          <div className="min-w-0">
+            <div className="text-[15px] font-semibold text-[#1c1c1e] dark:text-white">
+              纯净学习模式
+            </div>
+            <div className="text-xs text-[#8e8e93] mt-0.5 leading-relaxed">
+              隐藏倒计时、番茄钟、热力图、统计进度与非核心管理入口，只保留纯粹的数二学习内容；随时可通过顶栏或侧栏「更多」一键展开。
+            </div>
+          </div>
+          <span
+            className={`relative shrink-0 w-[51px] h-[31px] rounded-full transition-colors duration-200 ${
+              focusMode ? 'bg-[#34c759]' : 'bg-black/[0.16] dark:bg-white/[0.22]'
+            }`}
+          >
+            <span
+              className={`absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.28,1.2,0.36,1)] ${
+                focusMode ? 'translate-x-[20px]' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </button>
+      </section>
 
       {/* 1. Appearance (Sliding iOS Segmented Control) */}
       <section className="space-y-2">

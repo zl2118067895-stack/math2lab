@@ -21,10 +21,12 @@ import { CURATED_VIDEOS, parseVideoInput } from '../data/videos';
 import { MODULE_MAP, SYLLABUS_MODULES } from '../data/syllabus';
 import { MathText } from '../components/MathText';
 import { showIosToast } from '../components/IosToast';
+import { useUiMode } from '../contexts/UiModeContext';
 import type { CustomVideoRecord, ModuleId, VideoLesson } from '../types';
 
 export const VideosPage: React.FC = () => {
   const navigate = useIosNavigate();
+  const { focusMode } = useUiMode();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialModule = (searchParams.get('module') as ModuleId | 'all') || 'm0';
 
@@ -225,41 +227,47 @@ export const VideosPage: React.FC = () => {
           <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
             视频课
           </h1>
-          <p className="text-[13px] text-[#8e8e93]">
-            宋浩精讲 + 3Blue1Brown 动画 · 已看 {stats.watched}/{stats.total} 节（{stats.percent}%）
-          </p>
+          {!focusMode && (
+            <p className="text-[13px] text-[#8e8e93]">
+              宋浩精讲 + 3Blue1Brown 动画 · 已看 {stats.watched}/{stats.total} 节（{stats.percent}%）
+            </p>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setCustomModule(moduleFilter === 'all' ? 'm0' : moduleFilter);
-            setAddError('');
-            setAddModalOpen(true);
-          }}
-          className="ios-press inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          添加视频
-        </button>
+        {!focusMode && (
+          <button
+            type="button"
+            onClick={() => {
+              setCustomModule(moduleFilter === 'all' ? 'm0' : moduleFilter);
+              setAddError('');
+              setAddModalOpen(true);
+            }}
+            className="ios-press inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            添加视频
+          </button>
+        )}
       </section>
 
-      {/* Clean Progress Bar inside subtle iOS pill */}
-      <div className="ios-card px-4 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#3a3a3c] dark:text-[#d1d1d6] shrink-0">
-          <Film className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff]" />
-          <span>总观看进度</span>
+      {/* Clean Progress Bar inside subtle iOS pill (hidden in Focus Mode) */}
+      {!focusMode && (
+        <div className="ios-card px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#3a3a3c] dark:text-[#d1d1d6] shrink-0">
+            <Film className="w-4 h-4 text-[#007aff] dark:text-[#0a84ff]" />
+            <span>总观看进度</span>
+          </div>
+          <div className="flex-1 max-w-xs h-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#34c759] transition-all"
+              style={{ width: `${stats.percent}%` }}
+            />
+          </div>
+          <span className="text-xs font-semibold tabular-nums text-[#8e8e93] shrink-0">
+            {stats.percent}%
+          </span>
         </div>
-        <div className="flex-1 max-w-xs h-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#34c759] transition-all"
-            style={{ width: `${stats.percent}%` }}
-          />
-        </div>
-        <span className="text-xs font-semibold tabular-nums text-[#8e8e93] shrink-0">
-          {stats.percent}%
-        </span>
-      </div>
+      )}
 
       {/* Horizontal Scrollable iOS Module Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -459,63 +467,67 @@ export const VideosPage: React.FC = () => {
                   <MathText text={activeVideo.focusTip} />
                 </div>
 
-                {/* Companion Shortcuts: Practice + Formulas */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#f0efe9] dark:border-[#2c2c2a]">
-                  <span className="text-xs text-[#787774] dark:text-[#9b9a97]">
-                    看完立刻动手巩固（听 1 节 + 算 2 题最高效）：
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/practice?module=${activeVideo.moduleId}`)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f7f6f3] dark:bg-[#282826] hover:bg-[#ecebe7] dark:hover:bg-[#343432]"
-                    >
-                      <PenTool className="w-3.5 h-3.5 text-blue-500" />
-                      刷本章配套题
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/formulas?module=${activeVideo.moduleId}`)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f7f6f3] dark:bg-[#282826] hover:bg-[#ecebe7] dark:hover:bg-[#343432]"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
-                      背本章公式卡
-                    </button>
+                {/* Companion Shortcuts (hidden in Focus Mode) */}
+                {!focusMode && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#f0efe9] dark:border-[#2c2c2a]">
+                    <span className="text-xs text-[#787774] dark:text-[#9b9a97]">
+                      看完立刻动手巩固（听 1 节 + 算 2 题最高效）：
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/practice?module=${activeVideo.moduleId}`)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f7f6f3] dark:bg-[#282826] hover:bg-[#ecebe7] dark:hover:bg-[#343432]"
+                      >
+                        <PenTool className="w-3.5 h-3.5 text-blue-500" />
+                        刷本章配套题
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/formulas?module=${activeVideo.moduleId}`)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f7f6f3] dark:bg-[#282826] hover:bg-[#ecebe7] dark:hover:bg-[#343432]"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
+                        背本章公式卡
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
-            {/* Per-lesson Quick Takeaway Note */}
-            <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#1f1f1d] dark:text-white">
-                  本节听课速记（随 Gist 自动同步到手机/电脑）
-                </span>
-                {noteSavedHint && (
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                    ✓ 已保存到本机
+            {/* Per-lesson Quick Takeaway Note (hidden in Focus Mode) */}
+            {!focusMode && (
+              <div className="rounded-2xl border border-[#eae9e5] dark:border-[#2e2e2c] bg-white dark:bg-[#202020] p-4 sm:p-5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#1f1f1d] dark:text-white">
+                    本节听课速记（随 Gist 自动同步到手机/电脑）
                   </span>
-                )}
+                  {noteSavedHint && (
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      ✓ 已保存到本机
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  rows={3}
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  onBlur={handleSaveNote}
+                  placeholder="记下这节课最让你恍然大悟的 1~2 句话、老师提醒的易错点或停顿时间戳..."
+                  className="w-full p-3 text-xs sm:text-sm rounded-xl border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleSaveNote}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f1f0ec] dark:bg-[#2c2c2a] hover:bg-[#e5e4df] dark:hover:bg-[#383835]"
+                  >
+                    保存本节速记
+                  </button>
+                </div>
               </div>
-              <textarea
-                rows={3}
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                onBlur={handleSaveNote}
-                placeholder="记下这节课最让你恍然大悟的 1~2 句话、老师提醒的易错点或停顿时间戳..."
-                className="w-full p-3 text-xs sm:text-sm rounded-xl border border-[#e5e4df] dark:border-[#343432] bg-[#fbfaf8] dark:bg-[#191919] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              />
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleSaveNote}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f1f0ec] dark:bg-[#2c2c2a] hover:bg-[#e5e4df] dark:hover:bg-[#383835]"
-                >
-                  保存本节速记
-                </button>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Right 4 cols: Chapter Mini-Lesson Playlist */}

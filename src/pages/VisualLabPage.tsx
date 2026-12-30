@@ -9,6 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { PlotlyChart } from '../components/PlotlyChart';
+import { useUiMode } from '../contexts/UiModeContext';
 import { FormulaBlock, MathText } from '../components/MathText';
 
 type ExperimentId = 'derivative' | 'riemann' | 'taylor' | 'extrema' | 'transform' | 'surface3d';
@@ -36,6 +37,7 @@ function factorial(n: number): number {
 }
 
 export const VisualLabPage: React.FC = () => {
+  const { focusMode } = useUiMode();
   const [activeExp, setActiveExp] = useState<ExperimentId>('derivative');
   const [visualExp, setVisualExp] = useState<ExperimentId>('derivative');
   const [, startTransition] = useTransition();
@@ -521,9 +523,11 @@ export const VisualLabPage: React.FC = () => {
         <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#1c1c1e] dark:text-white leading-tight">
           动态实验
         </h1>
-        <p className="text-[13px] text-[#8e8e93]">
-          手拖滑块看几何变化 · 5 大 2D 实验 + 3D 曲面偏导
-        </p>
+        {!focusMode && (
+          <p className="text-[13px] text-[#8e8e93]">
+            手拖滑块看几何变化 · 5 大 2D 实验 + 3D 曲面偏导
+          </p>
+        )}
       </section>
 
       {/* Clean Single-Row iOS Experiment Pill Rail */}

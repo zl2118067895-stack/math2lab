@@ -15,12 +15,16 @@ import {
   RefreshCw,
   RotateCcw,
   Settings,
+  SlidersHorizontal,
+  Sparkles,
   Sun,
   Timer,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { db, getSettingSync, getThemeSetting, saveThemeSetting } from '../db/database';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
+import { useUiMode } from '../contexts/UiModeContext';
 import { IosToastHost, showIosToast, triggerHaptic } from './IosToast';
 import { preloadVisualLab } from '../App';
 import {
@@ -52,6 +56,8 @@ function applyThemeToDom(mode: ThemeMode) {
 export const Layout: React.FC = () => {
   const location = useLocation();
   const iosNavigate = useIosNavigate();
+  const { focusMode, toggleFocusMode } = useUiMode();
+  const [toolsOpen, setToolsOpen] = useState(false);
   const {
     mode: timerMode,
     secondsLeft,
@@ -154,12 +160,18 @@ export const Layout: React.FC = () => {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setToolsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
     return () => {
       media.removeEventListener('change', onMediaChange);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKeyDown);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       unsubSync();
     };
@@ -196,10 +208,11 @@ export const Layout: React.FC = () => {
   ];
 
   const mobileTabs = navItems.slice(0, 5);
+  const desktopNavItems = focusMode ? navItems.slice(0, 5) : navItems;
   const activeMobileIdx = mobileTabs.findIndex((item) =>
     item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
   );
-  const activeDesktopIdx = navItems.findIndex((item) =>
+  const activeDesktopIdx = desktopNavItems.findIndex((item) =>
     item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
   );
 
@@ -208,9 +221,10 @@ export const Layout: React.FC = () => {
     const targetY = consumeTargetScrollY(location.pathname, location.search);
     applyScrollInstant(targetY);
     setShowBackToTop(targetY > 520);
+    setToolsOpen(false);
   }, [location.pathname, location.search]);
 
-  // Measure live desktop sidebar sliding pill position (including on viewport resize)
+  // Measure live desktop sidebar sliding pill position (including on viewport resize or mode switch)
   useLayoutEffect(() => {
     const measure = () => {
       const el = sidebarItemRefs.current[activeDesktopIdx];
@@ -223,7 +237,7 @@ export const Layout: React.FC = () => {
     measure();
     window.addEventListener('resize', measure, { passive: true });
     return () => window.removeEventListener('resize', measure);
-  }, [activeDesktopIdx]);
+  }, [activeDesktopIdx, focusMode]);
 
   const navigateToRoute = (targetPath: string) => {
     const isCurrent =
@@ -378,7 +392,7 @@ export const Layout: React.FC = () => {
               opacity: sidebarPill.visible ? 1 : 0,
             }}
           />
-          {navItems.map((item, idx) => {
+          {desktopNavItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -404,7 +418,7 @@ export const Layout: React.FC = () => {
                   <Icon className="w-[18px] h-[18px] shrink-0" />
                   <span>{item.label}</span>
                 </span>
-                {item.badge > 0 && (
+                {item.badge > 0 && (!focusMode || item.badgeDanger) && (
                   <span
                     className={`text-[11px] min-w-[20px] text-center px-1.5 py-0.5 rounded-full font-semibold ${
                       item.badgeDanger
@@ -471,7 +485,7 @@ export const Layout: React.FC = () => {
             </div>
           )}
 
-          {hasGistCreds && !isOffline && (
+          {!focusMode && hasGistCreds && !isOffline && (
             <button
               type="button"
               onClick={handleQuickSync}
@@ -504,17 +518,35 @@ export const Layout: React.FC = () => {
             </button>
           )}
 
-          <div className="flex items-center justify-between px-2 pt-0.5">
-            <span className="text-[11px] text-[#8e8e93]">离线 PWA</span>
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
-              onClick={toggleLightDark}
-              className="ios-press p-2 rounded-full text-[#636366] dark:text-[#aeaeb2] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition"
-              title="切换浅色/深色模式"
-              aria-label="切换浅色或深色模式"
+              onClick={() => {
+                triggerHaptic(8);
+                setToolsOpen((v) => !v);
+              }}
+              aria-expanded={toolsOpen}
+              className={`ios-press flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-[12px] text-xs font-medium transition ${
+                toolsOpen || !focusMode
+                  ? 'bg-[#007aff]/12 dark:bg-[#0a84ff]/20 text-[#007aff] dark:text-[#0a84ff]'
+                  : 'bg-white/75 dark:bg-white/[0.08] text-[#3a3a3c] dark:text-[#d1d1d6] hover:bg-white dark:hover:bg-white/[0.12]'
+              }`}
+              title="打开工具箱或切换纯净/完整视图"
             >
-              {isDarkNow ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>{focusMode ? '更多工具' : '完整视图'}</span>
             </button>
+            {!focusMode && (
+              <button
+                type="button"
+                onClick={toggleLightDark}
+                className="ios-press p-2 rounded-[12px] bg-white/75 dark:bg-white/[0.08] text-[#636366] dark:text-[#aeaeb2] hover:bg-white dark:hover:bg-white/[0.12] transition shrink-0"
+                title="切换浅色/深色模式"
+                aria-label="切换浅色或深色模式"
+              >
+                {isDarkNow ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -542,12 +574,12 @@ export const Layout: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               {timerVisible && (
                 <button
                   type="button"
                   onClick={toggleTimer}
-                  className={`ios-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums mr-1 transition ${
+                  className={`ios-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums mr-0.5 transition ${
                     timerRunning
                       ? 'bg-[#ff3b30]/12 dark:bg-[#ff453a]/20 text-[#ff3b30] dark:text-[#ff453a]'
                       : 'bg-[#ff9500]/15 dark:bg-[#ff9f0a]/20 text-[#c76a00] dark:text-[#ff9f0a]'
@@ -560,7 +592,7 @@ export const Layout: React.FC = () => {
                   {timerRunning ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
                 </button>
               )}
-              {hasGistCreds && !isOffline && (
+              {!focusMode && hasGistCreds && !isOffline && (
                 <button
                   type="button"
                   onClick={handleQuickSync}
@@ -574,42 +606,63 @@ export const Layout: React.FC = () => {
                   />
                 </button>
               )}
-              <NavLink
-                to="/import"
-                onClick={(e) => handleLinkClick(e, '/import')}
-                className={({ isActive }) =>
-                  `ios-press p-2 rounded-full transition ${
-                    isActive
-                      ? 'text-[#007aff] dark:text-[#0a84ff] bg-[#007aff]/10'
-                      : 'text-[#636366] dark:text-[#aeaeb2]'
-                  }`
-                }
-                aria-label="笔记与导入"
-              >
-                <FolderUp className="w-[18px] h-[18px]" />
-              </NavLink>
+              {!focusMode && (
+                <>
+                  <NavLink
+                    to="/import"
+                    onClick={(e) => handleLinkClick(e, '/import')}
+                    className={({ isActive }) =>
+                      `ios-press p-2 rounded-full transition ${
+                        isActive
+                          ? 'text-[#007aff] dark:text-[#0a84ff] bg-[#007aff]/10'
+                          : 'text-[#636366] dark:text-[#aeaeb2]'
+                      }`
+                    }
+                    aria-label="笔记与导入"
+                  >
+                    <FolderUp className="w-[18px] h-[18px]" />
+                  </NavLink>
+                  <button
+                    type="button"
+                    onClick={toggleLightDark}
+                    className="ios-press p-2 rounded-full text-[#636366] dark:text-[#aeaeb2]"
+                    aria-label="切换主题"
+                  >
+                    {isDarkNow ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                  </button>
+                  <NavLink
+                    to="/settings"
+                    onClick={(e) => handleLinkClick(e, '/settings')}
+                    className={({ isActive }) =>
+                      `ios-press p-2 rounded-full transition ${
+                        isActive
+                          ? 'text-[#007aff] dark:text-[#0a84ff] bg-[#007aff]/10'
+                          : 'text-[#636366] dark:text-[#aeaeb2]'
+                      }`
+                    }
+                    aria-label="设置"
+                  >
+                    <Settings className="w-[18px] h-[18px]" />
+                  </NavLink>
+                </>
+              )}
               <button
                 type="button"
-                onClick={toggleLightDark}
-                className="ios-press p-2 rounded-full text-[#636366] dark:text-[#aeaeb2]"
-                aria-label="切换主题"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setToolsOpen((v) => !v);
+                }}
+                aria-expanded={toolsOpen}
+                aria-label="打开工具与视图设置"
+                className={`ios-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[12px] font-medium transition ${
+                  toolsOpen || !focusMode
+                    ? 'bg-[#007aff]/12 dark:bg-[#0a84ff]/20 text-[#007aff] dark:text-[#0a84ff]'
+                    : 'bg-black/[0.05] dark:bg-white/[0.1] text-[#3a3a3c] dark:text-[#e5e5ea]'
+                }`}
               >
-                {isDarkNow ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>{focusMode ? '更多' : '完整'}</span>
               </button>
-              <NavLink
-                to="/settings"
-                onClick={(e) => handleLinkClick(e, '/settings')}
-                className={({ isActive }) =>
-                  `ios-press p-2 rounded-full transition ${
-                    isActive
-                      ? 'text-[#007aff] dark:text-[#0a84ff] bg-[#007aff]/10'
-                      : 'text-[#636366] dark:text-[#aeaeb2]'
-                  }`
-                }
-                aria-label="设置"
-              >
-                <Settings className="w-[18px] h-[18px]" />
-              </NavLink>
             </div>
           </div>
         </header>
@@ -624,6 +677,148 @@ export const Layout: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Native iOS Frosted Quick Toolbox Popover (opens hidden tools & toggles Focus Mode) */}
+      {toolsOpen && (
+        <div
+          className="fixed inset-0 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-label="学习工具箱"
+        >
+          <div
+            className="absolute inset-0 bg-black/20 dark:bg-black/45"
+            onClick={() => setToolsOpen(false)}
+          />
+          <div className="ios-reveal fixed top-14 right-3 lg:top-auto lg:right-auto lg:bottom-16 lg:left-3 w-[calc(100vw-24px)] max-w-[300px] rounded-[24px] ios-sheet-glass border border-black/[0.08] dark:border-white/[0.14] shadow-[0_18px_48px_rgba(0,0,0,0.2)] dark:shadow-[0_22px_56px_rgba(0,0,0,0.72)] p-3.5 space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[13px] font-semibold text-[#1c1c1e] dark:text-white flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#007aff] dark:text-[#0a84ff]" />
+                工具与显示设置
+              </span>
+              <button
+                type="button"
+                onClick={() => setToolsOpen(false)}
+                aria-label="关闭工具箱"
+                className="ios-btn w-6 h-6 rounded-full bg-black/[0.06] dark:bg-white/[0.12] flex items-center justify-center text-[#636366] dark:text-[#aeaeb2]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Master iOS Switch: Pure Focus Learning Mode */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                toggleFocusMode();
+              }}
+              role="switch"
+              aria-checked={focusMode}
+              className="ios-press w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-[16px] bg-black/[0.04] dark:bg-white/[0.07] text-left"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-[#1c1c1e] dark:text-white">
+                  纯净学习模式
+                </div>
+                <div className="text-[11px] text-[#8e8e93] mt-0.5 leading-snug">
+                  {focusMode
+                    ? '已隐藏倒计时、热力图与管理项'
+                    : '当前已展开全部统计与辅助工具'}
+                </div>
+              </div>
+              <span
+                className={`relative shrink-0 w-[46px] h-[28px] rounded-full transition-colors duration-200 ${
+                  focusMode ? 'bg-[#34c759]' : 'bg-black/[0.16] dark:bg-white/[0.22]'
+                }`}
+              >
+                <span
+                  className={`absolute top-[2px] left-[2px] w-[24px] h-[24px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.28,1.2,0.36,1)] ${
+                    focusMode ? 'translate-x-[18px]' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+
+            {/* Quick access to secondary utilities without cluttering the study workspace */}
+            <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08] rounded-[16px] bg-white/80 dark:bg-white/[0.05] border border-black/[0.04] dark:border-white/[0.07] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  void toggleLightDark();
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium text-[#1c1c1e] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition"
+              >
+                <span className="flex items-center gap-2.5">
+                  {isDarkNow ? (
+                    <Sun className="w-4 h-4 text-[#ff9f0a]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#5856d6]" />
+                  )}
+                  <span>外观模式</span>
+                </span>
+                <span className="text-[12px] text-[#8e8e93]">
+                  {isDarkNow ? '深色' : '浅色'}
+                </span>
+              </button>
+
+              {hasGistCreds && !isOffline && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    void handleQuickSync();
+                  }}
+                  disabled={syncStatus.state === 'syncing'}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium text-[#1c1c1e] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <RefreshCw
+                      className={`w-4 h-4 text-[#007aff] dark:text-[#0a84ff] ${
+                        syncStatus.state === 'syncing' ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>双向云同步</span>
+                  </span>
+                  <span className="text-[11px] text-[#8e8e93]">
+                    {syncStatus.state === 'syncing' ? '同步中…' : '立即同步'}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setToolsOpen(false);
+                  navigateToRoute('/import');
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium text-[#1c1c1e] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition"
+              >
+                <span className="flex items-center gap-2.5">
+                  <FolderUp className="w-4 h-4 text-[#34c759] dark:text-[#30d158]" />
+                  <span>笔记与题库导入</span>
+                </span>
+                <span className="text-[11px] text-[#8e8e93]">MD / JSON</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setToolsOpen(false);
+                  navigateToRoute('/settings');
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium text-[#1c1c1e] dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Settings className="w-4 h-4 text-[#8e8e93]" />
+                  <span>同步、备份与 AI 设置</span>
+                </span>
+                <span className="text-[11px] text-[#8e8e93]">进入</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Subtle iOS Back-to-Top Floating Pill on Long Pages */}
       {showBackToTop && (
