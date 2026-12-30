@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
@@ -30,7 +30,7 @@ import {
 } from '../db/database';
 import { MathText } from './MathText';
 import { IosSegmentedControl } from './IosSegmentedControl';
-import { showIosToast } from './IosToast';
+import { showIosToast, triggerHaptic } from './IosToast';
 
 const STAGES: WarmupStage[] = ['elementary', 'middle', 'high'];
 
@@ -61,6 +61,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
   const [picked, setPicked] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showSolutionBeforePick, setShowSolutionBeforePick] = useState(false);
+  const cardTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (liveWarmupSetting?.value) {
@@ -153,18 +154,26 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
     }
   };
 
-  const handleNext = () => {
+  const handleNext = (scrollUp = false) => {
+    triggerHaptic(6);
     if (mode === 'curated') {
       setCuratedIdx((i) => (i + 1) % stageQuestions.length);
     } else {
       setRandomQuestion(generateRandomWarmupQuestion(stage));
     }
     resetQuestionState();
+    if (scrollUp && cardTopRef.current) {
+      cardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
-  const handlePrev = () => {
+  const handlePrev = (scrollUp = false) => {
+    triggerHaptic(6);
     setCuratedIdx((i) => (i - 1 + stageQuestions.length) % stageQuestions.length);
     resetQuestionState();
+    if (scrollUp && cardTopRef.current) {
+      cardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const isCorrectPicked = picked !== null && picked === activeQuestion.answer;
@@ -239,7 +248,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={handlePrev}
+              onClick={() => handlePrev()}
               className="p-1.5 rounded-lg border border-[#e5e4df] dark:border-[#323230] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
               aria-label="上一题"
             >
@@ -250,7 +259,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
             </span>
             <button
               type="button"
-              onClick={handleNext}
+              onClick={() => handleNext()}
               className="p-1.5 rounded-lg border border-[#e5e4df] dark:border-[#323230] hover:bg-[#f7f6f3] dark:hover:bg-[#282826]"
               aria-label="下一题"
             >
@@ -290,7 +299,7 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
       )}
 
       {/* Main Question Card */}
-      <div key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5">
+      <div ref={cardTopRef} key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5 scroll-mt-16">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -439,8 +448,8 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
 
               <button
                 type="button"
-                onClick={handleNext}
-                className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[#1f1f1d] dark:bg-white text-white dark:text-[#191919] hover:opacity-90"
+                onClick={() => handleNext(true)}
+                className="ios-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white"
               >
                 {mode === 'infinite' ? '再来一道随机题 →' : '下一题 →'}
               </button>
@@ -503,6 +512,42 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
             </div>
           </div>
         )}
+
+        {/* Bottom Quick Action Bar (easy thumb reach after reading detailed steps!) */}
+        <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+          {mode === 'curated' ? (
+            <button
+              type="button"
+              onClick={() => handlePrev(true)}
+              className="ios-btn inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1c1c1e] dark:text-white"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              上一题
+            </button>
+          ) : (
+            <span className="text-[11px] text-[#8e8e93]">随机热身</span>
+          )}
+
+          {onOpenScratchpad && (
+            <button
+              type="button"
+              onClick={onOpenScratchpad}
+              className="ios-btn inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-medium bg-[#007aff]/10 dark:bg-[#0a84ff]/15 text-[#007aff] dark:text-[#0a84ff]"
+            >
+              <PenLine className="w-3.5 h-3.5" />
+              草稿纸
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => handleNext(true)}
+            className="ios-btn inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white"
+          >
+            {mode === 'infinite' ? '再来一题' : '下一题'}
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

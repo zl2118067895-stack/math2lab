@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -38,6 +38,7 @@ export const FormulasPage: React.FC = () => {
   const [cardIndex, setCardIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [poppedFormulaId, setPoppedFormulaId] = useState<string | null>(null);
+  const cardSwipeRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const t = searchParams.get('tab') as FormulaTab | null;
@@ -135,6 +136,36 @@ export const FormulasPage: React.FC = () => {
     }
   };
 
+  // PC keyboard shortcuts for Flashcards (Space reveal, 1/2/3 rate, Left/Right browse)
+  useEffect(() => {
+    if (tab !== 'flashcards' || !activeCard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerHaptic(8);
+        setRevealed((v) => !v);
+      } else if (e.key === 'ArrowRight' && orderedFlashcards.length > 1) {
+        triggerHaptic(6);
+        setRevealed(false);
+        setCardIndex((prev) => (prev + 1) % orderedFlashcards.length);
+      } else if (e.key === 'ArrowLeft' && orderedFlashcards.length > 1) {
+        triggerHaptic(6);
+        setRevealed(false);
+        setCardIndex((prev) => (prev - 1 + orderedFlashcards.length) % orderedFlashcards.length);
+      } else if (revealed && e.key === '1') {
+        void handleRateCard('again');
+      } else if (revealed && e.key === '2') {
+        void handleRateCard('fuzzy');
+      } else if (revealed && e.key === '3') {
+        void handleRateCard('easy');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tab, activeCard, revealed, orderedFlashcards.length]);
+
   const handleSelectModule = (next: ModuleId | 'all') => {
     setVisualModule(next);
     startTransition(() => {
@@ -193,7 +224,10 @@ export const FormulasPage: React.FC = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
               type="button"
-              onClick={() => handleSelectModule('all')}
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                handleSelectModule('all');
+              }}
               className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                 visualModule === 'all'
                   ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
@@ -206,7 +240,10 @@ export const FormulasPage: React.FC = () => {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => handleSelectModule(m.id)}
+                onClick={(e) => {
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                  handleSelectModule(m.id);
+                }}
                 className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                   visualModule === m.id
                     ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
@@ -462,8 +499,32 @@ export const FormulasPage: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Occlusion Card */}
-                <div key={`${activeCard.formula.id}-${cardIndex}`} className="ios-card ios-panel-in p-6 sm:p-8 space-y-6">
+                {/* Occlusion Card (supports swipe left/right + tap entire formula box to reveal) */}
+                <div
+                  key={`${activeCard.formula.id}-${cardIndex}`}
+                  onTouchStart={(e) => {
+                    const t = e.touches[0];
+                    cardSwipeRef.current = { x: t.clientX, y: t.clientY };
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = cardSwipeRef.current;
+                    cardSwipeRef.current = null;
+                    if (!start || orderedFlashcards.length <= 1) return;
+                    const t = e.changedTouches[0];
+                    const dx = t.clientX - start.x;
+                    const dy = t.clientY - start.y;
+                    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                      triggerHaptic(8);
+                      setRevealed(false);
+                      setCardIndex((prev) =>
+                        dx < 0
+                          ? (prev + 1) % orderedFlashcards.length
+                          : (prev - 1 + orderedFlashcards.length) % orderedFlashcards.length
+                      );
+                    }
+                  }}
+                  className="ios-card ios-panel-in p-6 sm:p-8 space-y-6"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#5c5a54] dark:text-[#c7c6c1]">
@@ -480,8 +541,22 @@ export const FormulasPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Interactive LHS = [Hidden RHS] */}
-                  <div className="rounded-2xl bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-center gap-4 min-h-[132px]">
+                  {/* Interactive LHS = [Hidden RHS] — tap anywhere in card box to reveal/hide */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      triggerHaptic(10);
+                      setRevealed((v) => !v);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        triggerHaptic(10);
+                        setRevealed((v) => !v);
+                      }
+                    }}
+                    className="ios-press cursor-pointer rounded-2xl bg-[#f7f7fa] dark:bg-[#2c2c2e]/70 p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-center gap-4 min-h-[132px]"
+                  >
                     <div className="text-lg overflow-x-auto max-w-full">
                       <FormulaBlock
                         latex={`${activeCard.formula.lhs} ${activeCard.formula.operator ?? '='}`}
@@ -489,29 +564,17 @@ export const FormulasPage: React.FC = () => {
                     </div>
 
                     {revealed ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic(8);
-                          setRevealed(false);
-                        }}
-                        className="ios-reveal ios-press group relative px-4 py-2.5 rounded-2xl bg-[#34c759]/12 border border-[#34c759]/30 overflow-x-auto max-w-full text-left transition"
+                      <div
+                        className="ios-reveal relative px-4 py-2.5 rounded-2xl bg-[#34c759]/12 border border-[#34c759]/30 overflow-x-auto max-w-full text-left"
                         title="点击再次遮挡"
                       >
                         <FormulaBlock latex={activeCard.formula.rhs} />
-                      </button>
+                      </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic(10);
-                          setRevealed(true);
-                        }}
-                        className="ios-btn px-5 py-3.5 rounded-2xl border-2 border-dashed border-[#007aff]/40 bg-[#007aff]/[0.08] text-[#007aff] dark:text-[#0a84ff] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
-                      >
+                      <div className="px-5 py-3.5 rounded-2xl border-2 border-dashed border-[#007aff]/40 bg-[#007aff]/[0.08] text-[#007aff] dark:text-[#0a84ff] text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
                         <Eye className="w-4 h-4" />
                         点击显示公式右半边
-                      </button>
+                      </div>
                     )}
                   </div>
 
@@ -546,8 +609,8 @@ export const FormulasPage: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-xs text-[#787774]">
-                      <span>先在脑中或草稿纸上默写右半边，再点击核对</span>
+                    <div className="flex items-center justify-between text-xs text-[#8e8e93]">
+                      <span>轻点卡片或按空格揭晓 · 手机支持左右滑动切卡</span>
                       <button
                         type="button"
                         onClick={() => {

@@ -57,6 +57,11 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
   const [expanded, setExpanded] = useState<boolean>(false);
   const [strokeCount, setStrokeCount] = useState<number>(0);
 
+  // Real vertical drag gesture on the iOS top grabber bar (pull down to close, pull up to expand)
+  const dragStartYRef = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState<number>(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState<boolean>(false);
+
   const drawSingleStroke = (ctx: CanvasRenderingContext2D, stroke: Stroke) => {
     if (stroke.points.length === 0) return;
     ctx.save();
@@ -213,19 +218,68 @@ export const ScratchpadDrawer: React.FC<ScratchpadDrawerProps> = ({ open, onClos
     showIosToast('草稿纸已清空', 'info');
   };
 
+  const handleGrabberDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartYRef.current = e.clientY;
+    setIsDraggingSheet(true);
+    setDragOffsetY(0);
+  };
+
+  const handleGrabberMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const dy = e.clientY - dragStartYRef.current;
+    // Allow smooth pull-down to dismiss and subtle upward resistance to expand
+    setDragOffsetY(Math.max(-64, Math.min(260, dy)));
+  };
+
+  const handleGrabberEnd = () => {
+    if (dragStartYRef.current === null) return;
+    const dy = dragOffsetY;
+    dragStartYRef.current = null;
+    setIsDraggingSheet(false);
+    setDragOffsetY(0);
+    if (dy > 64) {
+      triggerHaptic(8);
+      onClose();
+    } else if (dy < -42) {
+      triggerHaptic(8);
+      setExpanded(true);
+    } else if (Math.abs(dy) < 8) {
+      triggerHaptic(6);
+      setExpanded((v) => !v);
+    }
+  };
+
   return (
     <div
       aria-label="随手草稿板"
       aria-hidden={!open}
-      className={`fixed inset-x-0 lg:left-60 bottom-0 z-40 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        open ? 'translate-y-0 pointer-events-auto' : 'translate-y-full pointer-events-none'
-      }`}
+      className={`fixed inset-x-0 lg:left-60 bottom-0 z-40 ${
+        isDraggingSheet ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+      } ${open ? 'pointer-events-auto' : 'translate-y-full pointer-events-none'}`}
+      style={open && dragOffsetY !== 0 ? { transform: `translate3d(0, ${dragOffsetY}px, 0)` } : undefined}
     >
       <div className="mx-auto max-w-4xl px-2 sm:px-6">
         <div className="rounded-t-[26px] border border-b-0 border-black/[0.08] dark:border-white/[0.12] ios-sheet-glass shadow-[0_-8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_-8px_36px_rgba(0,0,0,0.65)] overflow-hidden pb-safe">
-          {/* Native iOS Sheet Grabber */}
-          <div className="pt-2 pb-1 flex justify-center">
-            <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+          {/* Interactive Native iOS Sheet Grabber (drag down to close, drag up or tap to expand) */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="下拉收起、上拉或点击切换草稿纸高度"
+            onPointerDown={handleGrabberDown}
+            onPointerMove={handleGrabberMove}
+            onPointerUp={handleGrabberEnd}
+            onPointerCancel={handleGrabberEnd}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setExpanded((v) => !v);
+              }
+            }}
+            className="pt-2.5 pb-2 flex justify-center cursor-grab active:cursor-grabbing select-none"
+            style={{ touchAction: 'none' }}
+          >
+            <div className="w-10 h-1.5 rounded-full bg-black/18 dark:bg-white/25 transition-colors hover:bg-black/30 dark:hover:bg-white/40" />
           </div>
 
           {/* Compact iOS Toolbar */}

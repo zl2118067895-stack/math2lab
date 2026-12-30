@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -95,6 +95,8 @@ export const PracticePage: React.FC = () => {
   // Mistake note editing map
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const questionCardRef = useRef<HTMLDivElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; ignored: boolean } | null>(null);
 
   useEffect(() => {
     const t = searchParams.get('tab') as PracticeTab | null;
@@ -180,9 +182,53 @@ export const PracticePage: React.FC = () => {
     setSelectedWrongTags([]);
   };
 
-  const goQuestion = (idx: number) => {
+  const goQuestion = (idx: number, smoothScroll = false) => {
     setCurrentIdx(idx);
     resetQuestionUi();
+    if (smoothScroll && questionCardRef.current) {
+      questionCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // PC keyboard shortcuts (Left/Right switch question, Enter submit)
+  useEffect(() => {
+    if (tab !== 'practice' || !activeQuestion || aiModal.open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight' && filteredQuestions.length > 1) {
+        triggerHaptic(6);
+        goQuestion((currentIdx + 1) % filteredQuestions.length);
+      } else if (e.key === 'ArrowLeft' && filteredQuestions.length > 1) {
+        triggerHaptic(6);
+        goQuestion((currentIdx - 1 + filteredQuestions.length) % filteredQuestions.length);
+      } else if (e.key === 'Enter' && selectedOption && submittedResult === null && activeQuestion.type === 'choice') {
+        void handleSubmitChoice();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tab, activeQuestion, filteredQuestions.length, currentIdx, selectedOption, submittedResult, aiModal.open]);
+
+  const handleCardTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    const target = e.target as HTMLElement | null;
+    const inScrollableMath = Boolean(target?.closest('.katex-display, input, textarea'));
+    swipeStartRef.current = { x: t.clientX, y: t.clientY, ignored: inScrollableMath };
+  };
+
+  const handleCardTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || start.ignored || filteredQuestions.length <= 1) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      triggerHaptic(8);
+      if (dx < 0) goQuestion((currentIdx + 1) % filteredQuestions.length, true);
+      else goQuestion((currentIdx - 1 + filteredQuestions.length) % filteredQuestions.length, true);
+    }
   };
 
   const handleSubmitChoice = async () => {
@@ -320,7 +366,10 @@ export const PracticePage: React.FC = () => {
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button
                 type="button"
-                onClick={() => handleSelectModule('all')}
+                onClick={(e) => {
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                  handleSelectModule('all');
+                }}
                 className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                   visualModule === 'all'
                     ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
@@ -333,7 +382,10 @@ export const PracticePage: React.FC = () => {
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => handleSelectModule(m.id)}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    handleSelectModule(m.id);
+                  }}
                   className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     visualModule === m.id
                       ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
@@ -423,8 +475,14 @@ export const PracticePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Question Card */}
-              <div key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5">
+              {/* Question Card (supports horizontal swipe on touch devices) */}
+              <div
+                ref={questionCardRef}
+                key={activeQuestion.id}
+                onTouchStart={handleCardTouchStart}
+                onTouchEnd={handleCardTouchEnd}
+                className="ios-card ios-panel-in p-5 sm:p-6 space-y-5 scroll-mt-16"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#f1f0ec] dark:bg-[#2c2c2a] text-[#4a4842] dark:text-[#d4d3ce]">
@@ -729,6 +787,44 @@ export const PracticePage: React.FC = () => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Bottom Quick Navigation Bar (no scrolling back up after reading full solution!) */}
+                <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={filteredQuestions.length <= 1}
+                    onClick={() => {
+                      triggerHaptic(6);
+                      goQuestion((currentIdx - 1 + filteredQuestions.length) % filteredQuestions.length, true);
+                    }}
+                    className="ios-btn inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium bg-[#f2f2f7] dark:bg-[#2c2c2e] text-[#1c1c1e] dark:text-white disabled:opacity-35"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    上一题
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScratchpadOpen((v) => !v)}
+                    className="ios-btn inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-medium bg-[#007aff]/10 dark:bg-[#0a84ff]/15 text-[#007aff] dark:text-[#0a84ff]"
+                  >
+                    <PenLine className="w-3.5 h-3.5" />
+                    {scratchpadOpen ? '收起草稿' : '草稿纸'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={filteredQuestions.length <= 1}
+                    onClick={() => {
+                      triggerHaptic(6);
+                      goQuestion((currentIdx + 1) % filteredQuestions.length, true);
+                    }}
+                    className="ios-btn inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs font-semibold bg-[#007aff] dark:bg-[#0a84ff] text-white disabled:opacity-35"
+                  >
+                    下一题
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             </div>

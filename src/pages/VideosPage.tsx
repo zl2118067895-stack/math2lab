@@ -264,8 +264,11 @@ export const VideosPage: React.FC = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         <button
           type="button"
-          onClick={() => handleSelectModule('all')}
-          className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+          onClick={(e) => {
+            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            handleSelectModule('all');
+          }}
+          className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
             moduleFilter === 'all'
               ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
               : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'
@@ -280,8 +283,11 @@ export const VideosPage: React.FC = () => {
             <button
               key={m.id}
               type="button"
-              onClick={() => handleSelectModule(m.id)}
-              className={`ios-press shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                handleSelectModule(m.id);
+              }}
+              className={`ios-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                 active
                   ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white'
                   : 'bg-white dark:bg-[#1c1c1e] text-[#636366] dark:text-[#aeaeb2]'

@@ -535,7 +535,10 @@ export const VisualLabPage: React.FC = () => {
             <button
               key={exp.id}
               type="button"
-              onClick={() => handleSelectExp(exp.id)}
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                handleSelectExp(exp.id);
+              }}
               className={`ios-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-colors duration-100 ${
                 active
                   ? 'bg-[#007aff] dark:bg-[#0a84ff] text-white shadow-xs'

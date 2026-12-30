@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Activity,
+  ArrowUp,
   BookOpen,
   Compass,
   FolderUp,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 import { db, getThemeSetting, saveThemeSetting } from '../db/database';
 import { formatTimerClock, useStudyTimer } from '../contexts/StudyTimerContext';
-import { IosToastHost, showIosToast } from './IosToast';
+import { IosToastHost, showIosToast, triggerHaptic } from './IosToast';
 import {
   autoPullOnStartup,
   getGistConfigSync,
@@ -50,6 +51,7 @@ export const Layout: React.FC = () => {
   } = useStudyTimer();
   const [theme, setTheme] = useState<ThemeMode>('system');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatusState>({ state: 'idle' });
   const [hasGistCreds, setHasGistCreds] = useState(() => {
     const c = getGistConfigSync();
@@ -101,11 +103,23 @@ export const Layout: React.FC = () => {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        setShowBackToTop(window.scrollY > 520);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
     return () => {
       media.removeEventListener('change', onMediaChange);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onScroll);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       unsubSync();
     };
   }, []);
@@ -141,6 +155,25 @@ export const Layout: React.FC = () => {
   ];
 
   const mobileTabs = navItems.slice(0, 5);
+  const activeMobileIdx = mobileTabs.findIndex((item) =>
+    item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+  );
+  const [optimisticTabIdx, setOptimisticTabIdx] = useState<number>(activeMobileIdx);
+
+  useEffect(() => {
+    setOptimisticTabIdx(activeMobileIdx);
+  }, [activeMobileIdx]);
+
+  const handleNavClick = (targetPath: string, tabIdx?: number) => {
+    const isCurrent =
+      targetPath === '/' ? location.pathname === '/' : location.pathname.startsWith(targetPath);
+    if (typeof tabIdx === 'number') setOptimisticTabIdx(tabIdx);
+    triggerHaptic(8);
+    if (isCurrent) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const currentTitle =
     navItems.find((item) =>
       item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
@@ -180,6 +213,7 @@ export const Layout: React.FC = () => {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
+                onClick={() => handleNavClick(item.to)}
                 className={({ isActive }) =>
                   `ios-press group flex items-center justify-between px-3 py-2.5 rounded-[12px] text-[14px] font-medium transition-colors ${
                     isActive
@@ -397,49 +431,84 @@ export const Layout: React.FC = () => {
           </div>
         </header>
 
-        {/* Page Outlet with ultra-crisp non-blocking render */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-12">
+        {/* Page Outlet with generous clearance for floating bottom dock */}
+        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Native iOS Frosted Tab Bar */}
+      {/* Subtle iOS Back-to-Top Floating Pill on Long Pages */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(6);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          aria-label="回到顶部"
+          title="回到顶部"
+          className="ios-btn ios-reveal fixed right-4 bottom-[86px] lg:bottom-6 z-25 w-10 h-10 rounded-full ios-glass border border-black/[0.08] dark:border-white/[0.14] shadow-md flex items-center justify-center text-[#007aff] dark:text-[#0a84ff]"
+        >
+          <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
+        </button>
+      )}
+
+      {/* Mobile Native iOS Floating Frosted Dock with Sliding Active Capsule */}
       <nav
         aria-label="底部导航"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 ios-glass border-t border-black/[0.07] dark:border-white/[0.1] pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 pb-safe px-3 pt-1 pointer-events-none"
       >
-        <div className="grid grid-cols-5 h-[52px] max-w-lg mx-auto px-1">
-          {mobileTabs.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `ios-press relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                    isActive
-                      ? 'text-[#007aff] dark:text-[#0a84ff]'
-                      : 'text-[#8e8e93]'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <div className={`relative transition-transform duration-200 ${isActive ? 'scale-105' : ''}`}>
-                      <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.8} />
-                      {item.badge > 0 && item.badgeDanger && (
-                        <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff3b30] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
-                          {item.badge > 99 ? '99+' : item.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span>{item.shortLabel}</span>
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
+        <div className="pointer-events-auto max-w-md mx-auto mb-1.5 rounded-[28px] ios-glass border border-black/[0.08] dark:border-white/[0.14] shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.65)] p-1.5">
+          <div className="relative grid grid-cols-5 h-[52px]">
+            {/* Sliding Translucent Active Pill */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-0 bottom-0 left-0 rounded-[22px] bg-[#007aff]/12 dark:bg-[#0a84ff]/22 transition-all duration-300 ease-[cubic-bezier(0.32,1.18,0.42,1)] will-change-transform ${
+                optimisticTabIdx >= 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+              }`}
+              style={{
+                width: '20%',
+                transform: `translate3d(${Math.max(0, optimisticTabIdx) * 100}%, 0, 0)`,
+              }}
+            />
+
+            {mobileTabs.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={() => handleNavClick(item.to, idx)}
+                  className={({ isActive }) =>
+                    `ios-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors ${
+                      isActive || optimisticTabIdx === idx
+                        ? 'text-[#007aff] dark:text-[#0a84ff]'
+                        : 'text-[#8e8e93]'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <div
+                        className={`relative transition-transform duration-200 ${
+                          isActive ? 'ios-pop scale-105' : ''
+                        }`}
+                      >
+                        <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.3 : 1.85} />
+                        {item.badge > 0 && item.badgeDanger && (
+                          <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff3b30] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                            {item.badge > 99 ? '99+' : item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <span>{item.shortLabel}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>
