@@ -79,16 +79,6 @@ export const Layout: React.FC = () => {
   }
   const routeAnimDir = lastDirRef.current;
 
-  // Suppress nested child mount animations synchronously on Frame 0 during route entrance
-  const [settledPath, setSettledPath] = useState<string>(currentNormPath);
-  const isRouteEntering = routeAnimDir !== 'none' && settledPath !== currentNormPath;
-
-  useEffect(() => {
-    if (!isRouteEntering) return;
-    const timer = window.setTimeout(() => setSettledPath(currentNormPath), 360);
-    return () => window.clearTimeout(timer);
-  }, [currentNormPath, isRouteEntering]);
-
   // Live desktop sidebar sliding pill geometry
   const sidebarItemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [sidebarPill, setSidebarPill] = useState<{ top: number; height: number; visible: boolean }>({
@@ -628,12 +618,7 @@ export const Layout: React.FC = () => {
         <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-12 overflow-x-clip">
           <div
             key={currentNormPath}
-            onAnimationEnd={(e) => {
-              if (e.target === e.currentTarget) {
-                setSettledPath(currentNormPath);
-              }
-            }}
-            className={`${fallbackStageClass} ${isRouteEntering ? 'ios-page-entering' : ''}`}
+            className={fallbackStageClass}
           >
             <Outlet />
           </div>

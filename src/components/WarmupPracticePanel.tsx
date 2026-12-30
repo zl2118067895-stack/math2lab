@@ -62,6 +62,8 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [showSolutionBeforePick, setShowSolutionBeforePick] = useState(false);
   const cardTopRef = useRef<HTMLDivElement | null>(null);
+  const initialWarmupIdRef = useRef<string | null>(null);
+  const hasSwitchedWarmupRef = useRef(false);
 
   useEffect(() => {
     if (liveWarmupSetting?.value) {
@@ -299,7 +301,19 @@ export const WarmupPracticePanel: React.FC<WarmupPracticePanelProps> = ({
       )}
 
       {/* Main Question Card */}
-      <div ref={cardTopRef} key={activeQuestion.id} className="ios-card ios-panel-in p-5 sm:p-6 space-y-5 scroll-mt-16">
+      {(() => {
+        if (initialWarmupIdRef.current === null) {
+          initialWarmupIdRef.current = activeQuestion.id;
+        } else if (activeQuestion.id !== initialWarmupIdRef.current) {
+          hasSwitchedWarmupRef.current = true;
+        }
+        return null;
+      })()}
+      <div
+        ref={cardTopRef}
+        key={activeQuestion.id}
+        className={`ios-card ${hasSwitchedWarmupRef.current ? 'ios-panel-in ' : ''}p-5 sm:p-6 space-y-5 scroll-mt-16`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">

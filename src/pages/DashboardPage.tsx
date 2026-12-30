@@ -31,10 +31,20 @@ const CONFIDENCE_OPTIONS: { level: 0 | 1 | 2 | 3; label: string; activeStyle: st
   { level: 3, label: '熟练', activeStyle: 'bg-[#34c759]/18 text-[#1f8337] dark:text-[#30d158]' },
 ];
 
+// Remember the user's open module across tab switches so Dashboard never resets or jumps
+let lastExpandedModule: ModuleId | null = 'm0';
+
 export const DashboardPage: React.FC = () => {
   const navigate = useIosNavigate();
-  const [expandedModule, setExpandedModule] = useState<ModuleId | null>('m0');
+  const [expandedModule, setExpandedModule] = useState<ModuleId | null>(lastExpandedModule);
+  const [animateExpanded, setAnimateExpanded] = useState(false);
   const [poppedTopicKey, setPoppedTopicKey] = useState<string | null>(null);
+
+  const selectExpandedModule = (next: ModuleId | null) => {
+    lastExpandedModule = next;
+    setAnimateExpanded(true);
+    setExpandedModule(next);
+  };
 
   const topicProgressList = useCachedLiveQuery('topicProgress', () => db.topicProgress.toArray(), [], []);
   const attemptsList = useCachedLiveQuery('attempts', () => db.attempts.toArray(), [], []);
@@ -266,7 +276,7 @@ export const DashboardPage: React.FC = () => {
               <div key={mod.id}>
                 <button
                   type="button"
-                  onClick={() => setExpandedModule(isOpen ? null : mod.id)}
+                  onClick={() => selectExpandedModule(isOpen ? null : mod.id)}
                   className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] active:bg-black/[0.04] dark:active:bg-white/[0.05] transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -314,7 +324,7 @@ export const DashboardPage: React.FC = () => {
                 </button>
 
                 {isOpen && (
-                  <div className="ios-reveal px-4 sm:px-5 pb-4 pt-1 bg-[#f9f9fb] dark:bg-[#151517] space-y-3.5">
+                  <div className={`${animateExpanded ? 'ios-reveal ' : ''}px-4 sm:px-5 pb-4 pt-1 bg-[#f9f9fb] dark:bg-[#151517] space-y-3.5`}>
                     {unmet.length > 0 && mod.prereqWarning && (
                       <div className="rounded-2xl bg-[#ff9500]/10 dark:bg-[#ff9f0a]/12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#9c5100] dark:text-[#ffb340]">
                         <span className="flex items-center gap-1.5">
@@ -323,7 +333,7 @@ export const DashboardPage: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => setExpandedModule(unmet[0])}
+                          onClick={() => selectExpandedModule(unmet[0])}
                           className="ios-press shrink-0 px-2.5 py-1 rounded-full bg-[#ff9500] text-white text-[11px] font-semibold"
                         >
                           先补 {MODULE_MAP[unmet[0]].code}

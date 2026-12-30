@@ -155,6 +155,12 @@ export const PracticePage: React.FC = () => {
       ? filteredQuestions[currentIdx % filteredQuestions.length]
       : null;
 
+  const initialQuestionIdRef = useRef<string | null>(activeQuestion?.id ?? null);
+  const hasSwitchedQuestionRef = useRef(false);
+  if (activeQuestion && initialQuestionIdRef.current && activeQuestion.id !== initialQuestionIdRef.current) {
+    hasSwitchedQuestionRef.current = true;
+  }
+
   const dueMistakes = useMemo(() => {
     return mistakes
       .filter((m) => !m.resolved && isDueForReview(m.nextReviewAt) && questionById.has(m.questionId))
@@ -481,7 +487,7 @@ export const PracticePage: React.FC = () => {
                 key={activeQuestion.id}
                 onTouchStart={handleCardTouchStart}
                 onTouchEnd={handleCardTouchEnd}
-                className="ios-card ios-panel-in p-5 sm:p-6 space-y-5 scroll-mt-16"
+                className={`ios-card ${hasSwitchedQuestionRef.current ? 'ios-panel-in ' : ''}p-5 sm:p-6 space-y-5 scroll-mt-16`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">

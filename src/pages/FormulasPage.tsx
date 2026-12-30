@@ -182,7 +182,10 @@ export const FormulasPage: React.FC = () => {
     });
   };
 
+  const [animateSubPanel, setAnimateSubPanel] = useState(false);
+
   const switchTab = (next: FormulaTab) => {
+    setAnimateSubPanel(true);
     setTab(next);
     setSearchParams(
       (prev) => {
@@ -289,7 +292,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 1: Formula List */}
       {tab === 'all' && (
-        <div className="ios-panel-in grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className={`${animateSubPanel ? 'ios-panel-in ' : ''}grid grid-cols-1 md:grid-cols-2 gap-3.5`}>
           {filteredFormulas.map((f) => {
             const saved = flashcardIdSet.has(f.id);
             const op = f.operator ?? '=';
@@ -368,7 +371,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 2: Confusable Comparison Cards */}
       {tab === 'compare' && (
-        <div className="ios-panel-in space-y-5">
+        <div className={`${animateSubPanel ? 'ios-panel-in ' : ''}space-y-5`}>
           {filteredComparisons.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] py-10 px-4 text-center space-y-3">
               <div className="text-sm text-[#787774] dark:text-[#9b9a97]">
@@ -456,7 +459,7 @@ export const FormulasPage: React.FC = () => {
 
       {/* TAB 3: Occlusion Flashcards */}
       {tab === 'flashcards' && (
-        <div className="ios-panel-in space-y-5">
+        <div className={`${animateSubPanel ? 'ios-panel-in ' : ''}space-y-5`}>
           {orderedFlashcards.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d8d7d0] dark:border-[#3a3a37] p-8 sm:p-12 text-center space-y-4">
               <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
@@ -523,7 +526,7 @@ export const FormulasPage: React.FC = () => {
                       );
                     }
                   }}
-                  className="ios-card ios-panel-in p-6 sm:p-8 space-y-6"
+                  className={`ios-card ${animateSubPanel ? 'ios-panel-in ' : ''}p-6 sm:p-8 space-y-6`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>

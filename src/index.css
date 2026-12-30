@@ -399,13 +399,6 @@
   animation: iosRoutePopIn 300ms cubic-bezier(0.19, 1, 0.22, 1) backwards;
 }
 
-/* Suppress nested child mount animations during page entrance so items never double-animate or twitch */
-.ios-page-entering .ios-panel-in,
-.ios-page-entering .ios-reveal,
-.ios-page-entering .ios-pop {
-  animation: none !important;
-}
-
 .ios-title-right {
   animation: iosTitleGlideRight 250ms cubic-bezier(0.19, 1, 0.22, 1) backwards;
 }
